@@ -167,6 +167,11 @@
   .setup h3:first-child { margin-top: 0; }
   .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 12px; }
   .small-print { font-size: 13px; color: var(--muted); margin-top: 14px; }
+  .pairs { display: grid; gap: 6px; }
+  .pair-row { display: grid; grid-template-columns: minmax(80px, 1fr) auto minmax(140px, 1.4fr); align-items: center; gap: 8px; font-weight: 600; }
+  .pair-arrow { color: var(--muted); font-size: 13px; font-weight: 500; }
+  .pair-row select { font: inherit; font-weight: 500; padding: 7px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); width: 100%; }
+  .pair-row select:focus { outline: none; border-color: var(--orange); }
 
   dialog {
     border: 0; border-radius: 18px; padding: 0; width: min(460px, calc(100vw - 24px));
@@ -346,8 +351,7 @@ function demoStore() {
     async addItem(it) { data.items = [...data.items, { id: id(), ...it }]; save(); },
     async updateItem(iid, p) { patch("items", iid, p); },
     async deleteItem(iid) { data.items = data.items.filter((i) => i.id !== iid); save(); },
-    async createDraw(d) { if (data.santa) throw new Error("already-drawn"); data.santa = d; save(); },
-    async resetDraw() { data.santa = null; save(); },
+    async setDraw(d) { data.santa = d; save(); },
   };
 }
 
@@ -376,11 +380,7 @@ async function firebaseStore() {
     addItem: (it) => fs.addDoc(itemsCol, it),
     updateItem: (iid, p) => fs.updateDoc(fs.doc(itemsCol, iid), p),
     deleteItem: (iid) => fs.deleteDoc(fs.doc(itemsCol, iid)),
-    createDraw: (d) => fs.runTransaction(db, async (tx) => {
-      if ((await tx.get(santaDoc)).exists()) throw new Error("already-drawn");
-      tx.set(santaDoc, d);
-    }),
-    resetDraw: () => fs.deleteDoc(santaDoc),
+    setDraw: (d) => fs.setDoc(santaDoc, d),
   };
 }
 
@@ -391,7 +391,7 @@ const state = {
   auth: ls.get("xmas-auth-" + LIST_ID), // the PIN hash this device last unlocked with
   view: "everyone", // "mine" | "everyone" | "shop" | "santa" | person id
   reveal: false,
-  santaSetup: null, // { picked: Set, avoidHousehold: bool } while setting up the draw
+  santaSetup: null, // { assign: {giverId: recipientId}, budget } while the host edits pairs
 };
 let store;
 const app = $("#app");
@@ -460,6 +460,7 @@ function render() {
   const fixed = ["mine", "everyone", "shop", "santa"];
   if (!fixed.includes(state.view) && !person(state.view)) state.view = "everyone";
   if (state.view === state.me) state.view = "mine";
+  if (state.view === "santa" && !inSanta(person(state.me))) state.view = "everyone";
 
   const myClaims = state.items.filter((i) => i.claimedBy === state.me && i.for !== state.me);
   const tab = (v, label, count) => `<button class="chip ${state.view === v || (v === "everyone" && !fixed.includes(state.view)) ? "active" : ""}" data-view="${v}">${label}${count != null ? `<span class="count">${count}</span>` : ""}</button>`;
@@ -467,7 +468,7 @@ function render() {
       ${tab("everyone", "🎁 Everyone")}
       ${tab("mine", "⭐ My wishes")}
       ${tab("shop", "🛍️ My shopping", myClaims.length)}
-      ${tab("santa", "🎅 Secret Santa")}
+      ${inSanta(person(state.me)) ? tab("santa", "🎅 Secret Santa") : ""}
     </nav>`;
 
   let body;
@@ -658,7 +659,12 @@ const hostNames = () => santaHosts().map((p) => p.name).join(" or ") || "someone
 
 function renderSanta() {
   const s = state.santa;
-  if (!s) return renderSantaSetup();
+  // Mom (the host) sets the pairs; everyone else waits until she saves them.
+  if (!s || state.santaSetup) {
+    if (canRunSanta()) return renderSantaEditor();
+    return `<h2>Secret Santa</h2>
+      <div class="empty"><span class="big">🎅</span>Waiting for ${esc(hostNames())} to set up Secret Santa.<br>Once she does, come back here to see who you're buying for. Only you will see it.</div>`;
+  }
 
   const inDraw = (s.participants || []).includes(state.me);
   const rid = mySantaRecipient();
@@ -667,7 +673,7 @@ function renderSanta() {
   if (!inDraw) {
     card = `<div class="empty"><span class="big">🎅</span>You're not in this year's Secret Santa.</div>`;
   } else if (!rid) {
-    card = `<div class="empty"><span class="big">🤔</span>Your match is missing (that person may have been removed). ${canRunSanta() ? "Redo the draw below." : `Ask ${esc(hostNames())} to redo the draw.`}</div>`;
+    card = `<div class="empty"><span class="big">🤔</span>Your match is missing. ${canRunSanta() ? "Fix it with Edit pairs below." : `Ask ${esc(hostNames())} to fix it.`}</div>`;
   } else if (!state.reveal) {
     card = `<div class="santa-card">
         <div class="lbl">Your Secret Santa match</div>
@@ -690,36 +696,53 @@ function renderSanta() {
   return `<h2>Secret Santa</h2>
     <p class="sub">${esc(s.budget || "$100")} each. The app only shows you your own match. Don't share yours.</p>
     ${card}
-    <p class="small-print">In the draw (${names.length}): ${names.map(esc).join(", ")}.<br>
-      Drawn${when ? ` ${esc(when)}` : ""} by ${esc(nameOf(s.drawnBy))}${s.avoidHousehold ? ", nobody drew their own household" : ""}.</p>
-    ${canRunSanta() ? `<p class="small-print">Made a mistake? <button class="btn plain" data-action="redraw">Redo the draw</button> (everyone gets a new match).</p>` : ""}`;
+    <p class="small-print">Playing (${names.length}): ${names.map(esc).join(", ")}.<br>
+      Set up${when ? ` ${esc(when)}` : ""} by ${esc(nameOf(s.drawnBy))}.</p>
+    ${canRunSanta() ? `<p class="small-print">Need to change something? <button class="btn plain" data-action="edit-santa">Edit pairs</button></p>` : ""}`;
 }
 
-function renderSantaSetup() {
-  if (!canRunSanta()) {
-    return `<h2>Secret Santa</h2>
-      <div class="empty"><span class="big">🎅</span>Waiting for ${esc(hostNames())} to draw names.<br>Once that happens, come back here to see who you're buying for. Only you will see it.</div>`;
-  }
+// Everyone in display order (by household).
+// People marked santa:false (the kids) sit out Secret Santa entirely.
+const inSanta = (p) => !!p && p.santa !== false;
+const santaGroups = () => groups().map((g) => ({ ...g, members: g.members.filter(inSanta) })).filter((g) => g.members.length);
+const everyoneInOrder = () => santaGroups().flatMap(({ members }) => members);
+
+function renderSantaEditor() {
+  const s = state.santa;
   if (!state.santaSetup) {
-    // Default: everyone except people who are already covered.
-    state.santaSetup = { picked: new Set(state.people.filter((p) => !isCovered(p)).map((p) => p.id)), avoidHousehold: true, budget: "$100" };
+    // Start from the saved pairs (when editing) or blank.
+    const assign = {};
+    if (s?.pairs) for (const [g, sealed] of Object.entries(s.pairs)) { const r = unseal(g, sealed); if (r && person(g) && person(r)) assign[g] = r; }
+    state.santaSetup = { assign, budget: s?.budget || "$100" };
   }
   const su = state.santaSetup;
+  const all = everyoneInOrder();
+  const givers = Object.keys(su.assign).filter((g) => su.assign[g]);
+  // Problems: two people buying for the same person.
+  const byRecip = {};
+  for (const g of givers) (byRecip[su.assign[g]] ||= []).push(g);
+  const dupes = Object.entries(byRecip).filter(([, gs]) => gs.length > 1);
+  const left = givers.filter((g) => !byRecip[g]); // playing, but nobody buys for them
+  const option = (giver, sel) => all.filter((p) => p.id !== giver)
+    .map((p) => `<option value="${esc(p.id)}" ${sel === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("");
   return `<h2>Secret Santa</h2>
-    <p class="sub">You're running the draw. Pick who's in and tap Draw names. You won't see the pairs; each person opens this tab to see only their own match.</p>
+    <p class="sub">Pick who each person is buying for. Leave anyone on “Not playing” to skip them. Each person will only see their own match.</p>
     <div class="setup">
-      <h3>Who's in?</h3>
-      ${groups().map(({ h, members }) => `
+      ${santaGroups().map(({ h, members }) => `
         <div class="household-head" style="font-size:14px;margin:12px 0 6px">${esc(h.name)}</div>
-        <div class="checks">${members.map((p) => `
-          <label class="check"><input type="checkbox" data-santa-pick="${esc(p.id)}" ${su.picked.has(p.id) ? "checked" : ""}> ${esc(p.name)}</label>`).join("")}
+        <div class="pairs">${members.map((p) => `
+          <label class="pair-row"><span class="pair-name">${esc(p.name)}</span><span class="pair-arrow">buys for</span>
+            <select data-santa-assign="${esc(p.id)}"><option value="">Not playing</option>${option(p.id, su.assign[p.id])}</select>
+          </label>`).join("")}
         </div>`).join("")}
-      <h3>Rules</h3>
-      <label class="check"><input type="checkbox" data-santa-avoid ${su.avoidHousehold ? "checked" : ""}> Nobody draws someone in their own household</label>
-      <label style="margin-top:10px;max-width:180px">Spending limit <input data-santa-budget value="${esc(su.budget)}" maxlength="20"></label>
+      ${dupes.length ? `<div class="banner err" style="margin-top:14px">${dupes.map(([r, gs]) => `${esc(gs.map(nameOf).join(" and "))} are both buying for ${esc(nameOf(r))}.`).join("<br>")}</div>` : ""}
+      ${left.length ? `<div class="banner" style="margin-top:14px">Nobody is buying for: ${esc(left.map(nameOf).join(", "))}.</div>` : ""}
+      <label style="margin-top:14px;max-width:180px">Spending limit <input data-santa-budget value="${esc(su.budget)}" maxlength="20"></label>
       <div class="row" style="margin-top:16px">
-        <button class="btn red" data-action="draw" ${su.picked.size < 2 ? "disabled" : ""}>🎅 Draw names (${su.picked.size})</button>
+        <button class="btn red" data-action="save-santa" ${!givers.length || dupes.length ? "disabled" : ""}>🎅 Save Secret Santa (${givers.length})</button>
+        ${s ? `<button class="btn plain" data-action="cancel-santa">Cancel</button>` : ""}
       </div>
+      <p class="small-print">Don't have pairs yet? <button class="btn plain" data-action="fill-santa">Fill in randomly</button> (everyone gets someone outside their own household).</p>
     </div>`;
 }
 
@@ -738,22 +761,16 @@ function drawPairs(ids, avoidHousehold) {
   return null;
 }
 
-async function runDraw() {
+async function saveSanta() {
   const su = state.santaSetup;
-  const ids = [...su.picked].filter((id) => person(id));
-  const pairs = drawPairs(ids, su.avoidHousehold);
-  if (!pairs) {
-    state.error = "Couldn't make a fair draw with those rules. Try adding people or turning off the household rule.";
-    render(); return;
-  }
-  const sealed = Object.fromEntries(Object.entries(pairs).map(([g, r]) => [g, seal(g, r)]));
+  const assign = Object.fromEntries(Object.entries(su.assign).filter(([g, r]) => r && person(g) && person(r) && g !== r));
+  const ids = Object.keys(assign);
+  if (!ids.length) return;
+  const sealed = Object.fromEntries(ids.map((g) => [g, seal(g, assign[g])]));
   try {
-    await store.createDraw({ participants: ids, pairs: sealed, avoidHousehold: su.avoidHousehold, budget: su.budget.trim() || "$100", drawnBy: state.me, drawnAt: Date.now() });
+    await store.setDraw({ participants: ids, pairs: sealed, budget: su.budget.trim() || "$100", drawnBy: state.me, drawnAt: Date.now() });
     state.santaSetup = null; state.reveal = false; state.error = "";
-  } catch (e) {
-    if (String(e?.message).includes("already-drawn")) state.error = "Someone else just ran the draw. Here's your match.";
-    else { console.error(e); state.error = "Couldn't save the draw. Check your connection and try again."; }
-  }
+  } catch (e) { console.error(e); state.error = "Couldn't save Secret Santa. Check your connection and try again."; }
   render();
 }
 
@@ -932,9 +949,15 @@ document.addEventListener("click", (e) => {
   if (d.removePerson && twoTap(t, "Tap again to confirm")) act(() => store.deletePerson(d.removePerson));
   if (d.action === "reveal") { state.reveal = true; render(); }
   if (d.action === "hide") { state.reveal = false; render(); }
-  if (d.action === "draw" && canRunSanta()) runDraw();
-  if (d.action === "redraw" && canRunSanta() && twoTap(t, "Tap again: this erases everyone's match")) {
-    act(async () => { await store.resetDraw(); state.reveal = false; state.santaSetup = null; });
+  if (canRunSanta()) {
+    if (d.action === "save-santa") saveSanta();
+    if (d.action === "edit-santa") { state.santaSetup = null; state.view = "santa"; renderSantaEditor(); render(); }
+    if (d.action === "cancel-santa") { state.santaSetup = null; render(); }
+    if (d.action === "fill-santa" && state.santaSetup) {
+      const ids = everyoneInOrder().map((p) => p.id);
+      const pairs = drawPairs(ids, true) || drawPairs(ids, false);
+      if (pairs) { state.santaSetup.assign = pairs; render(); }
+    }
   }
 });
 
@@ -942,8 +965,7 @@ document.addEventListener("change", (e) => {
   const t = e.target;
   const su = state.santaSetup;
   if (!su) return;
-  if (t.dataset.santaPick !== undefined) { t.checked ? su.picked.add(t.dataset.santaPick) : su.picked.delete(t.dataset.santaPick); render(); }
-  if (t.dataset.santaAvoid !== undefined) { su.avoidHousehold = t.checked; }
+  if (t.dataset.santaAssign !== undefined) { su.assign[t.dataset.santaAssign] = t.value; render(); }
 });
 document.addEventListener("input", (e) => {
   if (e.target.dataset.santaBudget !== undefined && state.santaSetup) state.santaSetup.budget = e.target.value;
@@ -960,8 +982,6 @@ try {
       clearTimeout(slow);
       Object.assign(state, { people: d.people, households: d.households, items: d.items, santa: d.santa, loaded: true });
       if (state.error.startsWith("Still")) state.error = "";
-      // Keep the draw setup's selection only while no draw exists.
-      if (state.santa) state.santaSetup = null;
       // Don't re-render under someone typing in a dialog; it would be harmless but jumpy.
       render();
     },
