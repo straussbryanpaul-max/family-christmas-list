@@ -47,6 +47,7 @@
   .tagline { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; opacity: .95; margin-top: 4px; }
   .whoami { font-size: 14px; }
   .whoami button { color: #fff; text-decoration: underline; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+  .whoami button.me-name { text-decoration: none; font-weight: 700; }
   main { padding: 18px 16px 80px; }
   h2 { font-family: Graduate, Georgia, serif; font-weight: 400; font-size: 23px; margin: 4px 0; letter-spacing: .01em; }
   .sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
@@ -421,7 +422,7 @@ function render() {
     return;
   }
 
-  $("#whoami").innerHTML = `Hi, <b>${esc(nameOf(state.me))}</b> · <button data-action="switch">not you?</button>`;
+  $("#whoami").innerHTML = `Hi, <button class="me-name" data-view="${esc(state.me)}">${esc(nameOf(state.me))}</button> · <button data-action="switch">not you?</button>`;
   const fixed = ["mine", "everyone", "shop", "santa"];
   if (!fixed.includes(state.view) && !person(state.view)) state.view = "everyone";
   if (state.view === state.me) state.view = "mine";
@@ -609,6 +610,12 @@ function mySantaRecipient() {
   return rid && person(rid) ? rid : null;
 }
 
+// Who may run (and redo) the Secret Santa draw: people marked santaHost in the data.
+// If nobody is marked, anyone can.
+const santaHosts = () => state.people.filter((p) => p.santaHost);
+const canRunSanta = () => { const h = santaHosts(); return !h.length || h.some((p) => p.id === state.me); };
+const hostNames = () => santaHosts().map((p) => p.name).join(" or ") || "someone";
+
 function renderSanta() {
   const s = state.santa;
   if (!s) return renderSantaSetup();
@@ -620,7 +627,7 @@ function renderSanta() {
   if (!inDraw) {
     card = `<div class="empty"><span class="big">🎅</span>You're not in this year's Secret Santa.</div>`;
   } else if (!rid) {
-    card = `<div class="empty"><span class="big">🤔</span>Your match is missing (that person may have been removed). Redo the draw below.</div>`;
+    card = `<div class="empty"><span class="big">🤔</span>Your match is missing (that person may have been removed). ${canRunSanta() ? "Redo the draw below." : `Ask ${esc(hostNames())} to redo the draw.`}</div>`;
   } else if (!state.reveal) {
     card = `<div class="santa-card">
         <div class="lbl">Your Secret Santa match</div>
@@ -645,17 +652,21 @@ function renderSanta() {
     ${card}
     <p class="small-print">In the draw (${names.length}): ${names.map(esc).join(", ")}.<br>
       Drawn${when ? ` ${esc(when)}` : ""} by ${esc(nameOf(s.drawnBy))}${s.avoidHousehold ? ", nobody drew their own household" : ""}.</p>
-    <p class="small-print">Made a mistake? <button class="btn plain" data-action="redraw">Redo the draw</button> (everyone gets a new match).</p>`;
+    ${canRunSanta() ? `<p class="small-print">Made a mistake? <button class="btn plain" data-action="redraw">Redo the draw</button> (everyone gets a new match).</p>` : ""}`;
 }
 
 function renderSantaSetup() {
+  if (!canRunSanta()) {
+    return `<h2>Secret Santa</h2>
+      <div class="empty"><span class="big">🎅</span>Waiting for ${esc(hostNames())} to draw names.<br>Once that happens, come back here to see who you're buying for. Only you will see it.</div>`;
+  }
   if (!state.santaSetup) {
     // Default: everyone except people who are already covered.
     state.santaSetup = { picked: new Set(state.people.filter((p) => !isCovered(p)).map((p) => p.id)), avoidHousehold: true, budget: "$100" };
   }
   const su = state.santaSetup;
   return `<h2>Secret Santa</h2>
-    <p class="sub">Names haven't been drawn yet. Anyone can run the draw once everyone's on the list. After that, each person opens this tab to see only their own match.</p>
+    <p class="sub">You're running the draw. Pick who's in and tap Draw names. You won't see the pairs; each person opens this tab to see only their own match.</p>
     <div class="setup">
       <h3>Who's in?</h3>
       ${groups().map(({ h, members }) => `
@@ -796,8 +807,15 @@ pinForm.addEventListener("submit", async (e) => {
 function rememberAuth(h) { state.auth = h; ls.set("xmas-auth-" + LIST_ID, h); }
 function login(pid, h) {
   setMe(pid, h);
+  showGreeting(pid);
+}
+// Some people get a special message every time they tap their own name.
+function showGreeting(pid) {
   const greeting = person(pid)?.greeting;
-  if (greeting) { $("#greetText").textContent = greeting; $("#greetDialog").showModal(); }
+  const dlg = $("#greetDialog");
+  if (!greeting || dlg.open) return;
+  $("#greetText").textContent = greeting;
+  dlg.showModal();
 }
 pinDialog.addEventListener("click", (e) => { if (e.target.matches("[data-close]") || e.target === pinDialog) pinDialog.close(); });
 
@@ -813,7 +831,11 @@ document.addEventListener("click", (e) => {
   const d = t.dataset;
   if (d.action === "switch") { setMe(null); return; }
   if (d.resetPin && twoTap(t, "Tap again to reset")) act(() => store.updatePerson(d.resetPin, { pinHash: null }));
-  if (d.view) { state.view = d.view; state.error = ""; render(); window.scrollTo({ top: 0 }); return; }
+  if (d.view) {
+    state.view = d.view; state.error = ""; render(); window.scrollTo({ top: 0 });
+    if (d.view === state.me) showGreeting(state.me);
+    return;
+  }
   if (d.pick) { openPin(d.pick); return; }
   if (d.action === "set-pin") { openPin(state.me, { setting: true }); return; }
   if (d.action === "remove-pin" && twoTap(t, "Tap again to remove your PIN")) act(() => store.updatePerson(state.me, { pinHash: null }));
@@ -839,8 +861,8 @@ document.addEventListener("click", (e) => {
   if (d.removePerson && twoTap(t, "Tap again to confirm")) act(() => store.deletePerson(d.removePerson));
   if (d.action === "reveal") { state.reveal = true; render(); }
   if (d.action === "hide") { state.reveal = false; render(); }
-  if (d.action === "draw") runDraw();
-  if (d.action === "redraw" && twoTap(t, "Tap again: this erases everyone's match")) {
+  if (d.action === "draw" && canRunSanta()) runDraw();
+  if (d.action === "redraw" && canRunSanta() && twoTap(t, "Tap again: this erases everyone's match")) {
     act(async () => { await store.resetDraw(); state.reveal = false; state.santaSetup = null; });
   }
 });
