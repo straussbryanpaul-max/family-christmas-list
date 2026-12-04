@@ -466,7 +466,7 @@ function render() {
   const tab = (v, label, count) => `<button class="chip ${state.view === v || (v === "everyone" && !fixed.includes(state.view)) ? "active" : ""}" data-view="${v}">${label}${count != null ? `<span class="count">${count}</span>` : ""}</button>`;
   const nav = `<nav class="tabs">
       ${tab("everyone", "🎁 Everyone")}
-      ${tab("mine", "⭐ My wishes")}
+      ${tab("mine", `⭐ ${esc(nameOf(state.me))}'s wishes`)}
       ${tab("shop", "🛍️ My shopping", myClaims.length)}
       ${inSanta(person(state.me)) ? tab("santa", "🎅 Secret Santa") : ""}
     </nav>`;
@@ -546,7 +546,7 @@ function renderMine() {
   const mine = state.items.filter((i) => i.for === state.me && isWish(i)).sort(byCreated);
   const me = person(state.me);
   return `<div class="row spread">
-      <h2>My wishes</h2>
+      <h2>${esc(me.name)}'s wishes</h2>
       <button class="btn" data-add-for="${esc(state.me)}">+ Add a wish</button>
     </div>
     <p class="sub">Give the family a head start. You won't see ideas others add for you, or whether anything here has been claimed.</p>
