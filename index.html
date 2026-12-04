@@ -833,7 +833,7 @@ document.addEventListener("click", (e) => {
   if (d.resetPin && twoTap(t, "Tap again to reset")) act(() => store.updatePerson(d.resetPin, { pinHash: null }));
   if (d.view) {
     state.view = d.view; state.error = ""; render(); window.scrollTo({ top: 0 });
-    if (d.view === state.me) showGreeting(state.me);
+    showGreeting(d.view); // anyone tapping a name that has a greeting gets it
     return;
   }
   if (d.pick) { openPin(d.pick); return; }
