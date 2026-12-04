@@ -130,8 +130,6 @@
   .welcome h2, .welcome > .sub { text-align: center; }
   .pick-grid { display: flex; flex-wrap: wrap; gap: 8px; }
   .pick-grid .chip { font-size: 15px; padding: 9px 16px; }
-  .addme { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 26px; }
-  .addme input { width: 220px; }
 
   input, textarea {
     font: inherit; color: var(--ink); background: #fff;
@@ -449,17 +447,14 @@ function render() {
 
 function renderWelcome() {
   const g = groups();
+  if (!g.length) return `<section class="welcome"><h2>Almost ready</h2><p class="sub">The family list hasn't been set up yet. Check back soon.</p></section>`;
   return `<section class="welcome">
     <h2>Who's this?</h2>
-    <p class="sub">${g.length ? "Tap your name." : "You're the first one here, so add yourself."}</p>
+    <p class="sub">Tap your name.</p>
     ${g.map(({ h, members }) => `<div class="household">
         <div class="household-head">${esc(h.name)}</div>
         <div class="pick-grid">${members.map((p) => `<button class="chip" data-pick="${esc(p.id)}">${esc(p.name)}</button>`).join("")}</div>
       </div>`).join("")}
-    <form class="addme" id="addMeForm">
-      <input name="name" placeholder="${g.length ? "Not listed? Your name" : "Your name"}" maxlength="40" required autocomplete="given-name">
-      <button class="btn" type="submit">Add me</button>
-    </form>
   </section>`;
 }
 
@@ -861,16 +856,6 @@ document.addEventListener("input", (e) => {
   if (e.target.dataset.santaBudget !== undefined && state.santaSetup) state.santaSetup.budget = e.target.value;
 });
 
-document.addEventListener("submit", async (e) => {
-  if (e.target.id !== "addMeForm") return;
-  e.preventDefault();
-  const name = e.target.elements.name.value.trim().slice(0, 40);
-  if (!name) return;
-  const existing = state.people.find((p) => p.name.toLowerCase() === name.toLowerCase());
-  if (existing) { openPin(existing.id); return; }
-  try { login(await store.addPerson({ name, household: "", createdAt: Date.now() }), null); }
-  catch (err) { console.error(err); state.error = "Couldn't add you. Check your connection and try again."; render(); }
-});
 
 // ─── Start ───────────────────────────────────────────────────────────────────
 render();
