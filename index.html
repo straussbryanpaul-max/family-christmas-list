@@ -196,6 +196,18 @@
     text-shadow: 0 0 8px rgba(255,176,0,.55); min-width: 64px; text-align: right;
   }
   .scoreboard .sb-row.loser .sb-team, .scoreboard .sb-row.loser .sb-score { opacity: .55; }
+  /* Small always-on version in the header's top-left corner */
+  .scoreboard.mini {
+    position: absolute; top: 10px; left: 10px; z-index: 2; margin: 0; padding: 5px 8px 3px;
+    border-width: 2px; border-radius: 8px; min-width: 124px;
+  }
+  .scoreboard.mini .sb-title { font-size: 9px; }
+  .scoreboard.mini .sb-status { font-size: 8px; margin-bottom: 2px; }
+  .scoreboard.mini .sb-row { padding: 2px 0; gap: 6px; }
+  .scoreboard.mini .sb-swatch { width: 4px; height: 14px; }
+  .scoreboard.mini .sb-team { font-size: 11px; }
+  .scoreboard.mini .sb-score { font-size: 15px; min-width: 26px; text-shadow: 0 0 5px rgba(255,176,0,.5); }
+  @media (max-width: 700px) { header.top.has-board { padding-top: 96px; } }
   .greet-text { font-family: Graduate, Georgia, serif; font-size: 26px; line-height: 1.25; margin: 6px 0 10px; white-space: pre-line; }
   .pin-input { font-size: 28px; letter-spacing: .5em; text-align: center; font-weight: 700; padding: 10px; }
   .pin-error { color: var(--scarlet); font-size: 14px; min-height: 20px; margin: 0; text-align: center; }
@@ -206,6 +218,7 @@
 </head>
 <body>
 <header class="top">
+  <div class="scoreboard mini" id="miniBoard" hidden></div>
   <div class="wrap brand">
     <div>
       <h1>🎄 Family Christmas List</h1>
@@ -436,11 +449,13 @@ function render() {
     ls.set("xmas-me-" + LIST_ID, null); ls.set("xmas-auth-" + LIST_ID, null);
   }
   if (!state.me || !person(state.me)) {
+    renderMiniBoard(null);
     $("#whoami").innerHTML = "";
     app.innerHTML = banners + renderWelcome();
     return;
   }
 
+  renderMiniBoard(person(state.me)?.scoreboard);
   $("#whoami").innerHTML = `Hi, <button class="me-name" data-view="${esc(state.me)}">${esc(nameOf(state.me))}</button> · <button data-action="switch">not you?</button>`;
   const fixed = ["mine", "everyone", "shop", "santa"];
   if (!fixed.includes(state.view) && !person(state.view)) state.view = "everyone";
@@ -844,6 +859,11 @@ function showGreeting(pid, { board = false } = {}) {
   $("#greetText").textContent = p.greeting || "";
   renderScoreboard($("#greetBoard"), sb);
   dlg.showModal();
+}
+function renderMiniBoard(sb) {
+  const el = $("#miniBoard");
+  renderScoreboard(el, sb);
+  el.closest("header").classList.toggle("has-board", !el.hidden);
 }
 function renderScoreboard(el, sb) {
   el.replaceChildren();
