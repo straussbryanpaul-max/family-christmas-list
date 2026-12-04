@@ -182,6 +182,20 @@
     background: linear-gradient(90deg, var(--orange) 0 50%, var(--scarlet) 50% 100%);
   }
   .greet-burst { font-size: 30px; letter-spacing: 4px; }
+  .scoreboard {
+    background: #0d0d0d; color: #fff; border-radius: 12px; padding: 12px 14px 10px; margin: 0 0 16px;
+    border: 3px solid #2a2a2a; box-shadow: inset 0 0 0 1px #000, 0 6px 18px rgba(0,0,0,.25); text-align: left;
+  }
+  .scoreboard .sb-title { font-family: Graduate, Georgia, serif; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: #f5c542; text-align: center; }
+  .scoreboard .sb-status { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #9a9a9a; text-align: center; margin-bottom: 8px; }
+  .scoreboard .sb-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid #222; }
+  .scoreboard .sb-swatch { width: 10px; height: 28px; border-radius: 3px; flex: 0 0 auto; }
+  .scoreboard .sb-team { flex: 1; font-family: Graduate, Georgia, serif; font-size: 20px; letter-spacing: .03em; text-transform: uppercase; }
+  .scoreboard .sb-score {
+    font-family: "Courier New", ui-monospace, monospace; font-weight: 700; font-size: 34px; color: #ffb000;
+    text-shadow: 0 0 8px rgba(255,176,0,.55); min-width: 64px; text-align: right;
+  }
+  .scoreboard .sb-row.loser .sb-team, .scoreboard .sb-row.loser .sb-score { opacity: .55; }
   .greet-text { font-family: Graduate, Georgia, serif; font-size: 26px; line-height: 1.25; margin: 6px 0 10px; white-space: pre-line; }
   .pin-input { font-size: 28px; letter-spacing: .5em; text-align: center; font-weight: 700; padding: 10px; }
   .pin-error { color: var(--scarlet); font-size: 14px; min-height: 20px; margin: 0; text-align: center; }
@@ -258,6 +272,7 @@
 
 <dialog id="greetDialog" class="greet">
   <form method="dialog">
+    <div class="scoreboard" id="greetBoard" hidden></div>
     <div class="greet-burst">🎄🤘🎅🤘🎄</div>
     <div class="greet-text" id="greetText"></div>
     <div class="row" style="justify-content:center">
@@ -817,15 +832,33 @@ pinForm.addEventListener("submit", async (e) => {
 function rememberAuth(h) { state.auth = h; ls.set("xmas-auth-" + LIST_ID, h); }
 function login(pid, h) {
   setMe(pid, h);
-  showGreeting(pid);
+  showGreeting(pid, { board: true });
 }
 // Some people get a special message every time they tap their own name.
-function showGreeting(pid) {
-  const greeting = person(pid)?.greeting;
+// board: also show the person's scoreboard (only when they sign in as themselves).
+function showGreeting(pid, { board = false } = {}) {
+  const p = person(pid);
   const dlg = $("#greetDialog");
-  if (!greeting || dlg.open) return;
-  $("#greetText").textContent = greeting;
+  const sb = board ? p?.scoreboard : null;
+  if ((!p?.greeting && !sb) || dlg.open) return;
+  $("#greetText").textContent = p.greeting || "";
+  renderScoreboard($("#greetBoard"), sb);
   dlg.showModal();
+}
+function renderScoreboard(el, sb) {
+  el.replaceChildren();
+  el.hidden = !sb || !Array.isArray(sb.teams);
+  if (el.hidden) return;
+  const div = (cls, text) => { const d = document.createElement("div"); d.className = cls; if (text != null) d.textContent = text; return d; };
+  el.append(div("sb-title", sb.title || ""), div("sb-status", sb.status || "Final"));
+  const top = Math.max(...sb.teams.map((t) => Number(t.score) || 0));
+  for (const t of sb.teams.slice(0, 4)) {
+    const row = div("sb-row" + ((Number(t.score) || 0) < top ? " loser" : ""));
+    const sw = div("sb-swatch");
+    sw.style.background = /^#[0-9a-f]{6}$/i.test(t.color || "") ? t.color : "#666";
+    row.append(sw, div("sb-team", t.name || ""), div("sb-score", String(Number(t.score) || 0)));
+    el.append(row);
+  }
 }
 pinDialog.addEventListener("click", (e) => { if (e.target.matches("[data-close]") || e.target === pinDialog) pinDialog.close(); });
 
