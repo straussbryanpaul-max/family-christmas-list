@@ -352,6 +352,9 @@ const byCreated = (a, b) => (a.createdAt || 0) - (b.createdAt || 0);
 const person = (id) => state.people.find((p) => p.id === id);
 const household = (id) => state.households.find((h) => h.id === id);
 const nameOf = (id) => person(id)?.name || "someone";
+// "Covered" (already has their gift) is a surprise for the covered people themselves,
+// so it only shows to everyone else.
+const isCovered = (p) => !!p?.covered && !person(state.me)?.covered;
 const sortHouseholds = () => [...state.households].sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || a.name.localeCompare(b.name));
 const membersOf = (hid) => state.people.filter((p) => (p.household || "") === hid).sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || a.name.localeCompare(b.name));
 const ungrouped = () => state.people.filter((p) => !p.household || !household(p.household)).sort((a, b) => a.name.localeCompare(b.name));
@@ -444,7 +447,7 @@ function renderEveryone() {
       <div class="people-list">${members.map((p) => {
         let st;
         if (p.id === state.me) st = "That's you";
-        else if (p.covered) st = `<span class="tag covered">✓ Covered</span>`;
+        else if (isCovered(p)) st = `<span class="tag covered">✓ Covered</span>`;
         else { const s = ideaStats(p.id); st = s.n ? `${s.n} idea${s.n === 1 ? "" : "s"} · ${s.claimed} claimed` : "No ideas yet"; }
         return `<button class="person-row" data-view="${esc(p.id)}"><span class="nm">${esc(p.name)}</span><span class="st">${st}</span></button>`;
       }).join("")}</div>
@@ -484,7 +487,6 @@ function renderMine() {
       <button class="btn" data-add-for="${esc(state.me)}">+ Add a wish</button>
     </div>
     <p class="sub">Give the family a head start. You won't see ideas others add for you, or whether anything here has been claimed.</p>
-    ${me.covered ? `<div class="covered-box"><b>You're already covered 🎁</b>${esc(me.covered)}</div>` : ""}
     ${mine.length ? `<ul class="items">${mine.map((i) => `
       <li class="item">
         ${itemHead(i)}
@@ -515,7 +517,7 @@ function renderPerson(pid) {
   });
   const back = `<button class="btn plain back" data-view="everyone">← Everyone</button>`;
 
-  if (p.covered) {
+  if (isCovered(p)) {
     return `${back}<h2>${esc(p.name)}</h2>
       <div class="covered-box"><b>Already covered 🎁</b>${esc(p.covered)}. Please don't buy ${esc(p.name)} anything else.</div>
       ${renderAddress(p)}`;
@@ -598,7 +600,7 @@ function renderSanta() {
         <div class="who">${esc(nameOf(rid))}</div>
         <div class="budget">${esc(s.budget || "$100")} limit · keep it secret 🤫</div>
         <div class="row" style="justify-content:center">
-          ${person(rid)?.covered ? "" : `<button class="btn" data-view="${esc(rid)}">See ideas for ${esc(nameOf(rid))}</button>`}
+          ${isCovered(person(rid)) ? "" : `<button class="btn" data-view="${esc(rid)}">See ideas for ${esc(nameOf(rid))}</button>`}
           <button class="btn ghost" data-action="hide">Hide</button>
         </div>
       </div>`;
@@ -615,7 +617,7 @@ function renderSanta() {
 function renderSantaSetup() {
   if (!state.santaSetup) {
     // Default: everyone except people who are already covered.
-    state.santaSetup = { picked: new Set(state.people.filter((p) => !p.covered).map((p) => p.id)), avoidHousehold: true, budget: "$100" };
+    state.santaSetup = { picked: new Set(state.people.filter((p) => !isCovered(p)).map((p) => p.id)), avoidHousehold: true, budget: "$100" };
   }
   const su = state.santaSetup;
   return `<h2>Secret Santa</h2>
