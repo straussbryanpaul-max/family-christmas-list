@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- burnt orange / scarlet split, like the app header -->
+  <rect width="512" height="512" fill="#cc0000"/>
+  <polygon points="0,0 300,0 212,512 0,512" fill="#bf5700"/>
+  <!-- snow on the ground -->
+  <path d="M0 430 Q 128 400 256 424 T 512 418 V512 H0Z" fill="#ffffff"/>
+  <!-- falling snow -->
+  <g fill="#ffffff" opacity=".85">
+    <circle cx="70" cy="90" r="6"/><circle cx="440" cy="70" r="5"/><circle cx="110" cy="250" r="5"/>
+    <circle cx="420" cy="230" r="6"/><circle cx="60" cy="360" r="4"/><circle cx="460" cy="350" r="4"/>
+    <circle cx="380" cy="130" r="3.5"/><circle cx="150" cy="150" r="3.5"/>
+  </g>
+  <!-- tree -->
+  <rect x="234" y="392" width="44" height="46" rx="4" fill="#5b3a26"/>
+  <g fill="#1d6b3f" stroke="#0f4a2a" stroke-width="6" stroke-linejoin="round">
+    <path d="M256 92 L172 212 H340 Z"/>
+    <path d="M256 160 L146 300 H366 Z"/>
+    <path d="M256 232 L118 400 H394 Z"/>
+  </g>
+  <!-- garland -->
+  <g fill="none" stroke="#ffd34d" stroke-width="5" stroke-linecap="round" opacity=".9">
+    <path d="M196 196 Q 256 222 318 192"/>
+    <path d="M168 282 Q 256 314 346 278"/>
+    <path d="M140 378 Q 256 414 374 372"/>
+  </g>
+  <!-- lights -->
+  <g stroke="#0f4a2a" stroke-width="2">
+    <circle cx="224" cy="176" r="9" fill="#ffffff"/><circle cx="286" cy="186" r="9" fill="#ffd34d"/>
+    <circle cx="196" cy="256" r="10" fill="#7fd3ff"/><circle cx="256" cy="268" r="10" fill="#ffffff"/><circle cx="318" cy="252" r="10" fill="#ffd34d"/>
+    <circle cx="172" cy="348" r="11" fill="#ffd34d"/><circle cx="232" cy="366" r="11" fill="#7fd3ff"/><circle cx="296" cy="364" r="11" fill="#ffffff"/><circle cx="352" cy="344" r="11" fill="#7fd3ff"/>
+  </g>
+  <!-- star -->
+  <path d="M256 44 l15 32 l35 4 l-26 24 l7 35 l-31 -17 l-31 17 l7 -35 l-26 -24 l35 -4z" fill="#ffd34d" stroke="#b8862b" stroke-width="4" stroke-linejoin="round"/>
+</svg>
