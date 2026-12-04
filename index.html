@@ -39,7 +39,7 @@
     background: repeating-linear-gradient(90deg, var(--black) 0 22px, #fff 22px 26px);
   }
   .wrap { max-width: 760px; margin: 0 auto; }
-  .brand { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
+  .brand { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
   h1 {
     font-family: Graduate, Georgia, serif; font-weight: 400; font-size: 27px; margin: 0;
     letter-spacing: .02em; text-shadow: 0 2px 0 rgba(0,0,0,.25); line-height: 1.1;
@@ -196,7 +196,7 @@
   <div class="wrap brand">
     <div>
       <h1>🎄 Family Christmas List</h1>
-      <div class="tagline">Hook 'em 🤘 · Guns Up · Merry Christmas</div>
+      <div class="tagline">Hook 'em 🤘 · Merry Christmas · Guns Up 🔫</div>
     </div>
     <div class="whoami" id="whoami"></div>
   </div>
@@ -413,7 +413,7 @@ function render() {
 
   // A remembered device stays signed in only while its PIN still matches
   // (a reset or a new PIN signs that person out everywhere).
-  if (state.me && person(state.me) && person(state.me).pinHash !== state.auth) {
+  if (state.me && person(state.me)?.pinHash && person(state.me).pinHash !== state.auth) {
     state.me = null; state.auth = null;
     ls.set("xmas-me-" + LIST_ID, null); ls.set("xmas-auth-" + LIST_ID, null);
   }
@@ -525,7 +525,10 @@ function renderMine() {
         </div>
       </li>`).join("")}</ul>`
       : `<div class="empty"><span class="big">🤘</span>No wishes yet. Add a few so nobody's guessing.</div>`}
-    ${renderAddress(me)}`;
+    ${renderAddress(me)}
+    <p class="small-print">${me.pinHash
+      ? `🔒 Your name is PIN-protected. <button class="btn plain" data-action="set-pin">Change PIN</button><button class="btn plain" data-action="remove-pin">Remove PIN</button>`
+      : `🔓 Anyone can tap your name and see the app as you. <button class="btn plain" data-action="set-pin">Add a PIN</button>`}</p>`;
 }
 
 function claimControls(i) {
@@ -750,15 +753,16 @@ async function pinHash(pid, pin) {
 }
 const pinDialog = $("#pinDialog"), pinForm = $("#pinForm");
 let pinFor = null;
-function openPin(pid, fallbackName) {
+// Tapping a name goes straight in unless that person chose to set a PIN.
+// setting = true opens the dialog to pick a new PIN for yourself.
+function openPin(pid, { setting = false } = {}) {
   const p = person(pid);
-  const setting = !p?.pinHash;
-  const name = p?.name || fallbackName || "";
+  if (!setting && !p?.pinHash) { login(pid, null); return; }
   pinFor = { pid, setting };
   pinForm.reset();
-  $("#pinTitle").textContent = `Hi, ${name}!`;
+  $("#pinTitle").textContent = setting ? (p?.pinHash ? "Change your PIN" : "Add a PIN") : `Hi, ${p?.name || ""}!`;
   $("#pinSub").textContent = setting
-    ? "Pick a 4-digit PIN so nobody else can open your list as you. You'll only need it once on each phone."
+    ? "Pick 4 numbers. Anyone who taps your name will need them. This phone stays signed in."
     : "Enter your 4-digit PIN.";
   pinForm.elements.pin2.hidden = !setting;
   $("#pinHelp").hidden = setting;
@@ -778,17 +782,28 @@ pinForm.addEventListener("submit", async (e) => {
   const h = await pinHash(pid, pin);
   if (setting) {
     if (pin !== pinForm.elements.pin2.value) return err("Those don't match. Try again.");
+    // Remember the new PIN on this phone before saving, so the update doesn't sign us out.
+    const prev = state.auth;
+    rememberAuth(h);
     try { await store.updatePerson(pid, { pinHash: h }); }
-    catch (x) { console.error(x); return err("Couldn't save your PIN. Check your connection."); }
-  } else if (person(pid)?.pinHash !== h) {
+    catch (x) { console.error(x); rememberAuth(prev); return err("Couldn't save your PIN. Check your connection."); }
+    pinDialog.close();
+    render();
+    return;
+  }
+  if (person(pid)?.pinHash !== h) {
     pinForm.elements.pin.value = "";
     return err("That's not it. Try again.");
   }
   pinDialog.close();
+  login(pid, h);
+});
+function rememberAuth(h) { state.auth = h; ls.set("xmas-auth-" + LIST_ID, h); }
+function login(pid, h) {
   setMe(pid, h);
   const greeting = person(pid)?.greeting;
   if (greeting) { $("#greetText").textContent = greeting; $("#greetDialog").showModal(); }
-});
+}
 pinDialog.addEventListener("click", (e) => { if (e.target.matches("[data-close]") || e.target === pinDialog) pinDialog.close(); });
 
 // ─── Events ──────────────────────────────────────────────────────────────────
@@ -805,6 +820,8 @@ document.addEventListener("click", (e) => {
   if (d.resetPin && twoTap(t, "Tap again to reset")) act(() => store.updatePerson(d.resetPin, { pinHash: null }));
   if (d.view) { state.view = d.view; state.error = ""; render(); window.scrollTo({ top: 0 }); return; }
   if (d.pick) { openPin(d.pick); return; }
+  if (d.action === "set-pin") { openPin(state.me, { setting: true }); return; }
+  if (d.action === "remove-pin" && twoTap(t, "Tap again to remove your PIN")) act(() => store.updatePerson(state.me, { pinHash: null }));
   if (d.addFor) openItemDialog({ forId: d.addFor });
   if (d.edit) openItemDialog({ id: d.edit });
   if (d.editAddress) {
@@ -851,7 +868,7 @@ document.addEventListener("submit", async (e) => {
   if (!name) return;
   const existing = state.people.find((p) => p.name.toLowerCase() === name.toLowerCase());
   if (existing) { openPin(existing.id); return; }
-  try { const id = await store.addPerson({ name, household: "", createdAt: Date.now() }); openPin(id, name); }
+  try { login(await store.addPerson({ name, household: "", createdAt: Date.now() }), null); }
   catch (err) { console.error(err); state.error = "Couldn't add you. Check your connection and try again."; render(); }
 });
 

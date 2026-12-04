@@ -2,7 +2,7 @@
 
 One HTML page. Anyone with the link can add gift ideas for anyone in the family, claim an idea so nobody doubles up, and run the Secret Santa draw. There are no logins. You never see ideas others added for you, or claims on your own wishes, and the Secret Santa tab only shows you your own match.
 
-Each person picks a 4-digit PIN the first time they tap their name; each phone remembers them after that. Any adult can reset someone's PIN from that person's page. PINs stop casual peeking; they aren't real security.
+PINs are optional. Tap your name and you're in; anyone who wants privacy can add a 4-digit PIN from their My wishes page, and then their name needs it. Any adult can reset someone's PIN from that person's page. PINs stop casual peeking; they aren't real security.
 
 Family names, households and addresses live in the database, not in this code.
 
