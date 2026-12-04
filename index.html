@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Christmas List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f2e8;
+    --card: #fffdf8;
+    --ink: #1f2a24;
+    --muted: #6b726c;
+    --line: #e6dccb;
+    --green: #1f5c3f;
+    --green-soft: #e3efe7;
+    --red: #b3262d;
+    --red-soft: #f8e4e2;
+    --gold: #b8862b;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+  header.top {
+    background: var(--green);
+    color: #fff;
+    padding: 18px 20px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  header.top::after {
+    content: "";
+    position: absolute; inset: auto 0 0 0; height: 6px;
+    background: repeating-linear-gradient(90deg, var(--red) 0 18px, #fff 18px 36px);
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  .brand { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 {
+    font-family: Fraunces, Georgia, serif;
+    font-weight: 700; font-size: 28px; margin: 0; letter-spacing: -0.01em;
+  }
+  h1 span { color: #f3d27a; }
+  .whoami { font-size: 14px; opacity: .92; }
+  .whoami button { color: #fff; text-decoration: underline; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+  main { padding: 18px 16px 80px; }
+  h2 { font-family: Fraunces, Georgia, serif; font-size: 24px; margin: 4px 0 4px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+
+  nav.people {
+    display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 12px; margin: 0 -2px 6px;
+    scrollbar-width: thin;
+  }
+  .chip {
+    flex: 0 0 auto;
+    border: 1.5px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 14px; font-weight: 500;
+    cursor: pointer; white-space: nowrap;
+  }
+  .chip:hover { border-color: var(--green); }
+  .chip.active { background: var(--green); border-color: var(--green); color: #fff; }
+  .chip.shop.active { background: var(--red); border-color: var(--red); }
+  .chip .count { opacity: .7; margin-left: 4px; font-weight: 400; }
+
+  .btn {
+    font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+    border-radius: 10px; padding: 9px 16px; border: 1.5px solid transparent;
+    background: var(--green); color: #fff;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn.red { background: var(--red); }
+  .btn.ghost { background: transparent; color: var(--green); border-color: var(--green); }
+  .btn.plain { background: transparent; color: var(--muted); border-color: transparent; padding: 6px 8px; font-weight: 500; font-size: 14px; }
+  .btn.plain:hover { color: var(--ink); }
+  .btn.small { padding: 6px 12px; font-size: 14px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .spread { justify-content: space-between; }
+
+  .items { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 10px; }
+  .item {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px 16px; display: grid; gap: 6px;
+  }
+  .item.taken { opacity: .6; }
+  .item.mine-claim { border-color: var(--red); box-shadow: inset 4px 0 0 var(--red); }
+  .item-title { font-weight: 600; font-size: 17px; word-break: break-word; }
+  .item-title a { color: var(--green); }
+  .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; color: var(--muted); }
+  .price { color: var(--ink); font-weight: 500; }
+  .notes { font-size: 14px; color: var(--ink); white-space: pre-wrap; word-break: break-word; }
+  .tag { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 9px; }
+  .tag.secret { background: #fbf1d9; color: #7a5a12; }
+  .tag.taken { background: #ece9e3; color: var(--muted); }
+  .tag.yours { background: var(--red-soft); color: var(--red); }
+  .tag.bought { background: var(--green-soft); color: var(--green); }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
+
+  .empty {
+    text-align: center; padding: 34px 18px; color: var(--muted);
+    border: 2px dashed var(--line); border-radius: var(--radius); margin-top: 14px;
+  }
+  .empty .big { font-size: 34px; display: block; margin-bottom: 6px; }
+
+  .note {
+    background: var(--green-soft); color: var(--green); border-radius: 10px;
+    padding: 10px 14px; font-size: 14px; margin: 0 0 14px;
+  }
+  .banner {
+    background: #fbf1d9; color: #6b4e0f; border-radius: 10px;
+    padding: 10px 14px; font-size: 14px; margin: 0 0 14px;
+  }
+  .banner.err { background: var(--red-soft); color: var(--red); }
+
+  .welcome { text-align: center; padding-top: 14px; }
+  .welcome .grid { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 18px 0 26px; }
+  .welcome .grid .chip { font-size: 16px; padding: 10px 18px; }
+  .addme { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+  input, textarea {
+    font: inherit; color: var(--ink); background: #fff;
+    border: 1.5px solid var(--line); border-radius: 10px; padding: 9px 12px; width: 100%;
+  }
+  input:focus, textarea:focus { outline: none; border-color: var(--green); }
+  .addme input { width: 220px; }
+  label { display: grid; gap: 4px; font-size: 14px; font-weight: 500; }
+  label .hint { color: var(--muted); font-weight: 400; }
+
+  .address {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 10px 14px; font-size: 14px; margin-top: 10px;
+  }
+  .address summary { cursor: pointer; font-weight: 500; color: var(--muted); }
+  .address .addr-text { white-space: pre-wrap; margin: 8px 0; }
+
+  .group-head { font-family: Fraunces, Georgia, serif; font-size: 18px; margin: 20px 0 0; }
+
+  dialog {
+    border: 0; border-radius: 18px; padding: 0; width: min(460px, calc(100vw - 24px));
+    background: var(--card); color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  }
+  dialog::backdrop { background: rgba(20, 30, 24, .45); }
+  dialog form { padding: 20px; display: grid; gap: 12px; }
+  dialog h3 { font-family: Fraunces, Georgia, serif; margin: 0; font-size: 21px; }
+  dialog .row { justify-content: flex-end; margin-top: 4px; }
+
+  .loading { text-align: center; color: var(--muted); padding: 40px 0; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16px 30px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap brand">
+    <h1>🎄 Family <span>Christmas</span> List</h1>
+    <div class="whoami" id="whoami"></div>
+  </div>
+</header>
+
+<main class="wrap" id="app">
+  <div class="loading">Loading the list…</div>
+</main>
+
+<footer>Tip: your own list never shows what's been claimed. No peeking.</footer>
+
+<dialog id="itemDialog">
+  <form id="itemForm" method="dialog">
+    <h3 id="itemDialogTitle">Add a gift idea</h3>
+    <label>What is it?
+      <input name="title" required maxlength="200" placeholder="e.g. Cozy wool socks">
+    </label>
+    <label>Link <span class="hint">(optional)</span>
+      <input name="link" type="url" maxlength="2000" placeholder="https://…">
+    </label>
+    <label>Price <span class="hint">(optional)</span>
+      <input name="price" maxlength="40" placeholder="~$25">
+    </label>
+    <label>Notes <span class="hint">(size, color, etc.)</span>
+      <textarea name="notes" rows="3" maxlength="1000"></textarea>
+    </label>
+    <div class="row">
+      <button type="button" class="btn plain" data-close>Cancel</button>
+      <button type="submit" class="btn">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="addrDialog">
+  <form id="addrForm" method="dialog">
+    <h3>Mailing address</h3>
+    <p class="sub" style="margin:0">Anyone with this page's link can see this.</p>
+    <label>Address
+      <textarea name="address" rows="4" maxlength="500"></textarea>
+    </label>
+    <div class="row">
+      <button type="button" class="btn plain" data-close>Cancel</button>
+      <button type="submit" class="btn">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module">
+// ─── Settings ────────────────────────────────────────────────────────────────
+// Paste your Firebase web config here (Firebase console → Project settings → Your apps).
+// Until it's filled in, the app runs in demo mode and only saves to this browser.
+const firebaseConfig = {
+  apiKey: "PASTE_API_KEY",
+  authDomain: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: ""
+};
+// One database can hold several lists; this name keeps this one separate.
+const LIST_ID = "christmas-2026";
+// ─────────────────────────────────────────────────────────────────────────────
+
+const DEMO = firebaseConfig.apiKey.startsWith("PASTE");
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const safeUrl = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch { return ""; } };
+const ls = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
+};
+
+// ─── Data stores ─────────────────────────────────────────────────────────────
+function demoStore() {
+  const KEY = "xmas-demo-" + LIST_ID;
+  let data;
+  try { data = JSON.parse(ls.get(KEY)) || null; } catch { data = null; }
+  data ||= { people: [], items: [] };
+  let listener = () => {};
+  const save = () => { ls.set(KEY, JSON.stringify(data)); listener({ people: data.people, items: data.items }); };
+  const id = () => Math.random().toString(36).slice(2, 12);
+  return {
+    subscribe(cb) { listener = cb; setTimeout(() => cb({ people: data.people, items: data.items }), 0); },
+    async addPerson(p) { const rec = { id: id(), ...p }; data.people = [...data.people, rec]; save(); return rec.id; },
+    async updatePerson(pid, patch) { data.people = data.people.map((p) => (p.id === pid ? { ...p, ...patch } : p)); save(); },
+    async deletePerson(pid) { data.people = data.people.filter((p) => p.id !== pid); save(); },
+    async addItem(it) { data.items = [...data.items, { id: id(), ...it }]; save(); },
+    async updateItem(iid, patch) { data.items = data.items.map((i) => (i.id === iid ? { ...i, ...patch } : i)); save(); },
+    async deleteItem(iid) { data.items = data.items.filter((i) => i.id !== iid); save(); },
+  };
+}
+
+async function firebaseStore() {
+  const v = "10.12.2";
+  const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${v}/firebase-app.js`);
+  const fs = await import(`https://www.gstatic.com/firebasejs/${v}/firebase-firestore.js`);
+  const db = fs.getFirestore(initializeApp(firebaseConfig));
+  const peopleCol = fs.collection(db, "lists", LIST_ID, "people");
+  const itemsCol = fs.collection(db, "lists", LIST_ID, "items");
+  return {
+    subscribe(cb, onErr) {
+      let people = null, items = null;
+      const emit = () => { if (people && items) cb({ people, items }); };
+      fs.onSnapshot(peopleCol, (s) => { people = s.docs.map((d) => ({ id: d.id, ...d.data() })); emit(); }, onErr);
+      fs.onSnapshot(itemsCol, (s) => { items = s.docs.map((d) => ({ id: d.id, ...d.data() })); emit(); }, onErr);
+    },
+    async addPerson(p) { return (await fs.addDoc(peopleCol, p)).id; },
+    updatePerson: (pid, patch) => fs.updateDoc(fs.doc(peopleCol, pid), patch),
+    deletePerson: (pid) => fs.deleteDoc(fs.doc(peopleCol, pid)),
+    addItem: (it) => fs.addDoc(itemsCol, it),
+    updateItem: (iid, patch) => fs.updateDoc(fs.doc(itemsCol, iid), patch),
+    deleteItem: (iid) => fs.deleteDoc(fs.doc(itemsCol, iid)),
+  };
+}
+
+// ─── State ───────────────────────────────────────────────────────────────────
+const state = {
+  people: [], items: [], loaded: false, error: "",
+  me: ls.get("xmas-me-" + LIST_ID),
+  view: "mine", // "mine" | "shop" | person id
+};
+let store;
+const app = $("#app");
+
+const byCreated = (a, b) => (a.createdAt || 0) - (b.createdAt || 0);
+const person = (id) => state.people.find((p) => p.id === id);
+const nameOf = (id) => person(id)?.name || "someone";
+const sortedPeople = () => [...state.people].sort((a, b) => a.name.localeCompare(b.name));
+
+function setMe(id) {
+  state.me = id;
+  ls.set("xmas-me-" + LIST_ID, id);
+  state.view = "mine";
+  render();
+}
+
+async function act(fn) {
+  try { await fn(); }
+  catch (e) { console.error(e); state.error = "Couldn't save that — check your connection and try again."; render(); }
+}
+
+// ─── Rendering ───────────────────────────────────────────────────────────────
+function render() {
+  const banners =
+    (DEMO ? `<div class="banner">Demo mode: changes only save in this browser until the Firebase config is added.</div>` : "") +
+    (state.error ? `<div class="banner err">${esc(state.error)}</div>` : "");
+
+  if (!state.loaded) { app.innerHTML = banners + `<div class="loading">Loading the list…</div>`; return; }
+
+  if (!state.me || !person(state.me)) {
+    $("#whoami").innerHTML = "";
+    app.innerHTML = banners + renderWelcome();
+    return;
+  }
+
+  $("#whoami").innerHTML = `Hi, <b>${esc(nameOf(state.me))}</b> · <button data-action="switch">not you?</button>`;
+  if (state.view !== "mine" && state.view !== "shop" && !person(state.view)) state.view = "mine";
+
+  const myClaims = state.items.filter((i) => i.claimedBy === state.me && i.owner !== state.me);
+  const others = sortedPeople().filter((p) => p.id !== state.me);
+  const nav = `<nav class="people">
+      <button class="chip ${state.view === "mine" ? "active" : ""}" data-view="mine">⭐ My list</button>
+      <button class="chip shop ${state.view === "shop" ? "active" : ""}" data-view="shop">🛍️ I'm getting<span class="count">${myClaims.length}</span></button>
+      ${others.map((p) => {
+        const n = state.items.filter((i) => i.owner === p.id).length;
+        return `<button class="chip ${state.view === p.id ? "active" : ""}" data-view="${esc(p.id)}">${esc(p.name)}<span class="count">${n}</span></button>`;
+      }).join("")}
+    </nav>`;
+
+  let body;
+  if (state.view === "mine") body = renderMine();
+  else if (state.view === "shop") body = renderShop(myClaims);
+  else body = renderPerson(state.view);
+
+  app.innerHTML = banners + nav + body;
+}
+
+function renderWelcome() {
+  const ppl = sortedPeople();
+  return `<section class="welcome">
+    <h2>Who's this?</h2>
+    <p class="sub">Tap your name. ${ppl.length ? "Not on here yet? Add yourself below." : "You're the first one here, so add yourself."}</p>
+    ${ppl.length ? `<div class="grid">${ppl.map((p) => `<button class="chip" data-pick="${esc(p.id)}">${esc(p.name)}</button>`).join("")}</div>` : ""}
+    <form class="addme" id="addMeForm">
+      <input name="name" placeholder="Your name" maxlength="40" required autocomplete="given-name">
+      <button class="btn" type="submit">Add me</button>
+    </form>
+  </section>`;
+}
+
+function renderAddress(p) {
+  const isMe = p.id === state.me;
+  const has = p.address && p.address.trim();
+  if (!has && !isMe) return "";
+  return `<details class="address">
+    <summary>📮 ${isMe ? "Your mailing address" : `${esc(p.name)}'s mailing address`}</summary>
+    ${has ? `<div class="addr-text">${esc(p.address)}</div>` : `<p class="sub" style="margin:8px 0">Not added. Handy if family ships gifts to you.</p>`}
+    ${isMe ? `<button class="btn small ghost" data-action="edit-address">${has ? "Edit" : "Add address"}</button>` : ""}
+  </details>`;
+}
+
+function renderMine() {
+  // Hide secret ideas others added for me, and never show claim status.
+  const mine = state.items.filter((i) => i.owner === state.me && i.addedBy === state.me).sort(byCreated);
+  const me = person(state.me);
+  return `<div class="row spread">
+      <div><h2>Your wish list</h2></div>
+      <button class="btn red" data-action="add-mine">+ Add a gift</button>
+    </div>
+    <p class="sub">Add whatever you'd love this year. Nobody can see who's buying what on their own list, including you.</p>
+    ${mine.length ? `<ul class="items">${mine.map((i) => `
+      <li class="item">
+        ${itemHead(i)}
+        <div class="actions">
+          <button class="btn small ghost" data-edit="${esc(i.id)}">Edit</button>
+          <button class="btn plain" data-del="${esc(i.id)}">Remove</button>
+        </div>
+      </li>`).join("")}</ul>`
+      : `<div class="empty"><span class="big">🎁</span>Your list is empty. Add a few ideas so your family isn't guessing.</div>`}
+    ${renderAddress(me)}`;
+}
+
+function itemHead(i) {
+  const url = safeUrl(i.link);
+  const title = url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(i.title)}</a>` : esc(i.title);
+  let host = "";
+  if (url) { try { host = new URL(url).hostname.replace(/^www\./, ""); } catch {} }
+  const meta = [i.price ? `<span class="price">${esc(i.price)}</span>` : "", host ? `<span>${esc(host)}</span>` : ""].filter(Boolean).join(" · ");
+  return `<div class="item-title">${title}</div>
+    ${meta ? `<div class="meta">${meta}</div>` : ""}
+    ${i.notes ? `<div class="notes">${esc(i.notes)}</div>` : ""}`;
+}
+
+function claimControls(i) {
+  if (!i.claimedBy) return `<button class="btn small red" data-claim="${esc(i.id)}">I'll get this</button>`;
+  if (i.claimedBy === state.me) {
+    return `<span class="tag ${i.bought ? "bought" : "yours"}">${i.bought ? "✓ You bought this" : "You're getting this"}</span>
+      <button class="btn small ghost" data-bought="${esc(i.id)}">${i.bought ? "Not bought yet" : "Mark bought"}</button>
+      <button class="btn plain" data-unclaim="${esc(i.id)}">Let someone else</button>`;
+  }
+  return `<span class="tag taken">Taken by ${esc(nameOf(i.claimedBy))}${i.bought ? " · bought" : ""}</span>`;
+}
+
+function renderPerson(pid) {
+  const p = person(pid);
+  const list = state.items.filter((i) => i.owner === pid).sort((a, b) => {
+    const s = (a.addedBy === pid ? 0 : 1) - (b.addedBy === pid ? 0 : 1);
+    return s || byCreated(a, b);
+  });
+  const deletable = !list.length;
+  return `<div class="row spread">
+      <h2>${esc(p.name)}'s list</h2>
+      <button class="btn ghost small" data-action="add-secret">+ Secret idea</button>
+    </div>
+    <p class="sub">Claim something so nobody doubles up. ${esc(p.name)} won't see claims or secret ideas.</p>
+    ${list.length ? `<ul class="items">${list.map((i) => {
+      const cls = i.claimedBy === state.me ? "mine-claim" : i.claimedBy ? "taken" : "";
+      const secret = i.addedBy !== pid;
+      return `<li class="item ${cls}">
+        ${secret ? `<div><span class="tag secret">🤫 Secret idea from ${esc(nameOf(i.addedBy))}</span></div>` : ""}
+        ${itemHead(i)}
+        <div class="actions">
+          ${claimControls(i)}
+          ${secret && i.addedBy === state.me ? `<button class="btn plain" data-edit="${esc(i.id)}">Edit</button><button class="btn plain" data-del="${esc(i.id)}">Remove</button>` : ""}
+        </div>
+      </li>`;
+    }).join("")}</ul>`
+    : `<div class="empty"><span class="big">🦌</span>${esc(p.name)} hasn't added anything yet.<br>Nudge them, or add a secret idea.
+        ${deletable ? `<div style="margin-top:12px"><button class="btn plain" data-remove-person="${esc(pid)}">Remove ${esc(p.name)} from the family list</button></div>` : ""}</div>`}
+    ${renderAddress(p)}`;
+}
+
+function renderShop(claims) {
+  if (!claims.length) {
+    return `<h2>I'm getting</h2>
+      <div class="empty"><span class="big">🛍️</span>You haven't claimed anything yet. Open someone's list and tap “I'll get this”.</div>`;
+  }
+  const groups = new Map();
+  for (const i of claims) { if (!groups.has(i.owner)) groups.set(i.owner, []); groups.get(i.owner).push(i); }
+  const done = claims.filter((i) => i.bought).length;
+  return `<h2>I'm getting</h2>
+    <p class="sub">${done} of ${claims.length} bought.</p>
+    ${[...groups.entries()].sort((a, b) => nameOf(a[0]).localeCompare(nameOf(b[0]))).map(([owner, list]) => `
+      <div class="group-head">For ${esc(nameOf(owner))}</div>
+      <ul class="items">${list.sort(byCreated).map((i) => `
+        <li class="item mine-claim">${itemHead(i)}<div class="actions">${claimControls(i)}</div></li>`).join("")}
+      </ul>`).join("")}`;
+}
+
+// ─── Dialogs ─────────────────────────────────────────────────────────────────
+const itemDialog = $("#itemDialog"), itemForm = $("#itemForm");
+let editing = null; // { id } or { owner }
+function openItemDialog({ id, owner }) {
+  editing = { id, owner };
+  itemForm.reset();
+  const it = id && state.items.find((i) => i.id === id);
+  $("#itemDialogTitle").textContent = it ? "Edit gift idea"
+    : owner === state.me ? "Add to your list" : `Secret idea for ${nameOf(owner)}`;
+  if (it) for (const k of ["title", "link", "price", "notes"]) itemForm.elements[k].value = it[k] || "";
+  itemDialog.showModal();
+}
+itemForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = itemForm.elements;
+  const data = {
+    title: f.title.value.trim(), link: f.link.value.trim(),
+    price: f.price.value.trim(), notes: f.notes.value.trim(),
+  };
+  if (!data.title) return;
+  itemDialog.close();
+  if (editing.id) act(() => store.updateItem(editing.id, data));
+  else act(() => store.addItem({ ...data, owner: editing.owner, addedBy: state.me, claimedBy: null, bought: false, createdAt: Date.now() }));
+});
+
+const addrDialog = $("#addrDialog"), addrForm = $("#addrForm");
+addrForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const address = addrForm.elements.address.value.trim();
+  addrDialog.close();
+  act(() => store.updatePerson(state.me, { address }));
+});
+for (const d of [itemDialog, addrDialog]) {
+  d.addEventListener("click", (e) => { if (e.target.matches("[data-close]") || e.target === d) d.close(); });
+}
+
+// ─── Events ──────────────────────────────────────────────────────────────────
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button");
+  if (!t || t.closest("dialog")) return;
+  const d = t.dataset;
+  if (d.action === "switch") { setMe(null); return; }
+  if (d.view) { state.view = d.view; state.error = ""; render(); window.scrollTo({ top: 0 }); return; }
+  if (d.pick) { setMe(d.pick); return; }
+  if (d.action === "add-mine") openItemDialog({ owner: state.me });
+  if (d.action === "add-secret") openItemDialog({ owner: state.view });
+  if (d.action === "edit-address") { addrForm.elements.address.value = person(state.me)?.address || ""; addrDialog.showModal(); }
+  if (d.edit) openItemDialog({ id: d.edit });
+  if (d.del) {
+    if (t.dataset.confirming) act(() => store.deleteItem(d.del));
+    else { t.dataset.confirming = "1"; t.textContent = "Tap again to remove"; }
+  }
+  if (d.claim) {
+    const it = state.items.find((i) => i.id === d.claim);
+    if (it && !it.claimedBy) act(() => store.updateItem(d.claim, { claimedBy: state.me, bought: false }));
+  }
+  if (d.unclaim) act(() => store.updateItem(d.unclaim, { claimedBy: null, bought: false }));
+  if (d.bought) {
+    const it = state.items.find((i) => i.id === d.bought);
+    if (it) act(() => store.updateItem(d.bought, { bought: !it.bought }));
+  }
+  if (d.removePerson) {
+    if (t.dataset.confirming) act(() => store.deletePerson(d.removePerson));
+    else { t.dataset.confirming = "1"; t.textContent = "Tap again to confirm"; }
+  }
+});
+
+document.addEventListener("submit", async (e) => {
+  if (e.target.id !== "addMeForm") return;
+  e.preventDefault();
+  const name = e.target.elements.name.value.trim().slice(0, 40);
+  if (!name) return;
+  const existing = state.people.find((p) => p.name.toLowerCase() === name.toLowerCase());
+  if (existing) { setMe(existing.id); return; }
+  try { setMe(await store.addPerson({ name, address: "", createdAt: Date.now() })); }
+  catch (err) { console.error(err); state.error = "Couldn't add you — check your connection and try again."; render(); }
+});
+
+// ─── Start ───────────────────────────────────────────────────────────────────
+render();
+const slow = setTimeout(() => { if (!state.loaded) { state.error = "Still trying to reach the list… check your connection."; render(); } }, 10000);
+try {
+  store = DEMO ? demoStore() : await firebaseStore();
+  store.subscribe(
+    ({ people, items }) => { clearTimeout(slow); state.people = people; state.items = items; state.loaded = true; if (state.error.startsWith("Still")) state.error = ""; render(); },
+    (err) => { console.error(err); clearTimeout(slow); state.error = "Couldn't load the list. If this keeps happening, the database rules may need fixing."; state.loaded = true; render(); }
+  );
+} catch (err) {
+  console.error(err);
+  clearTimeout(slow);
+  state.error = "Couldn't connect to the database.";
+  state.loaded = true;
+  render();
+}
+</script>
+</body>
+</html>
