@@ -79,6 +79,7 @@
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .spread { justify-content: space-between; }
   .back { margin: 0 0 8px -8px; }
+  .back-btn { margin: 0 0 14px; }
 
   .items { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 10px; }
   .item {
@@ -478,7 +479,9 @@ function render() {
   else if (state.view === "santa") body = renderSanta();
   else body = renderPerson(state.view);
 
-  app.innerHTML = banners + nav + body;
+  // On someone else's page, hide your own tabs so nothing looks like it belongs to them.
+  const onPersonPage = !fixed.includes(state.view);
+  app.innerHTML = banners + (onPersonPage ? "" : nav) + body;
 }
 
 function renderWelcome() {
@@ -581,7 +584,7 @@ function renderPerson(pid) {
     const s = (isWish(a) ? 0 : 1) - (isWish(b) ? 0 : 1);
     return s || byCreated(a, b);
   });
-  const back = `<button class="btn plain back" data-view="everyone">← Everyone</button>`;
+  const back = `<button class="btn ghost small back-btn" data-view="everyone">← Back to everyone</button>`;
 
   if (isCovered(p)) {
     return `${back}<h2>${esc(p.name)}</h2>
