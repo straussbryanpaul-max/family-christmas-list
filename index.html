@@ -217,7 +217,7 @@
 
 <main class="wrap" id="app"><div class="loading">Loading the list…</div></main>
 
-<footer>Ideas others add for you and anything claimed from your wishes stay hidden from you. No peeking.</footer>
+<footer>Guns Up 👆 · Ideas others add for you and anything claimed from your wishes stay hidden from you. No peeking.</footer>
 
 <dialog id="itemDialog">
   <form id="itemForm" method="dialog">
@@ -273,10 +273,10 @@
 <dialog id="greetDialog" class="greet">
   <form method="dialog">
     <div class="scoreboard" id="greetBoard" hidden></div>
-    <div class="greet-burst">🎄🤘🎅🤘🎄</div>
+    <div class="greet-burst">🎄👆🎅👆🎄</div>
     <div class="greet-text" id="greetText"></div>
     <div class="row" style="justify-content:center">
-      <button class="btn red" value="ok">Ha ha. Thanks.</button>
+      <button class="btn red" value="ok">Guns Up 👆</button>
     </div>
   </form>
 </dialog>
@@ -542,7 +542,7 @@ function renderMine() {
           <button class="btn plain" data-del="${esc(i.id)}">Remove</button>
         </div>
       </li>`).join("")}</ul>`
-      : `<div class="empty"><span class="big">🤘</span>No wishes yet. Add a few so nobody's guessing.</div>`}
+      : `<div class="empty"><span class="big">👆</span>No wishes yet. Add a few so nobody's guessing.</div>`}
     ${renderAddress(me)}
     <p class="small-print">${me.pinHash
       ? `🔒 Your name is PIN-protected. <button class="btn plain" data-action="set-pin">Change PIN</button><button class="btn plain" data-action="remove-pin">Remove PIN</button>`
@@ -664,7 +664,7 @@ function renderSanta() {
     card = `<div class="santa-card">
         <div class="lbl">You're Secret Santa for</div>
         <div class="who">${esc(nameOf(rid))}</div>
-        <div class="budget">${esc(s.budget || "$100")} limit · keep it secret 🤫</div>
+        <div class="budget">${esc(s.budget || "$100")} limit · keep it secret 🤫 · Guns Up 👆</div>
         <div class="row" style="justify-content:center">
           ${isCovered(person(rid)) ? "" : `<button class="btn" data-view="${esc(rid)}">See ideas for ${esc(nameOf(rid))}</button>`}
           <button class="btn ghost" data-action="hide">Hide</button>
