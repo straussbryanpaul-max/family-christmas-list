@@ -184,6 +184,9 @@
   }
   .greet-burst { font-size: 30px; letter-spacing: 4px; }
   .greet-text { font-family: Graduate, Georgia, serif; font-size: 28px; line-height: 1.2; margin: 6px 0 10px; }
+  .pin-input { font-size: 28px; letter-spacing: .5em; text-align: center; font-weight: 700; padding: 10px; }
+  .pin-error { color: var(--scarlet); font-size: 14px; min-height: 20px; margin: 0; text-align: center; }
+  .pin-help { font-size: 13px; color: var(--muted); text-align: center; margin: 0; }
   .loading { text-align: center; color: var(--muted); padding: 40px 0; }
   footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16px 30px; }
 </style>
@@ -235,6 +238,21 @@
     <div class="row">
       <button type="button" class="btn plain" data-close>Cancel</button>
       <button type="submit" class="btn">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="pinDialog">
+  <form id="pinForm" method="dialog" autocomplete="off">
+    <h3 id="pinTitle">Hi!</h3>
+    <p class="sub" id="pinSub" style="margin:0"></p>
+    <input class="pin-input" name="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="PIN">
+    <input class="pin-input" name="pin2" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Type PIN again" placeholder="again">
+    <p class="pin-error" id="pinError"></p>
+    <p class="pin-help" id="pinHelp">Forgot it? Ask a parent to open your name on the Everyone tab and tap “Reset PIN”.</p>
+    <div class="row">
+      <button type="button" class="btn plain" data-close>Cancel</button>
+      <button type="submit" class="btn">Continue</button>
     </div>
   </form>
 </dialog>
@@ -295,6 +313,7 @@ function demoStore() {
   return {
     subscribe(cb) { listener = cb; setTimeout(emit, 0); },
     async addPerson(p) { const rec = { id: id(), ...p }; data.people = [...data.people, rec]; save(); return rec.id; },
+    async updatePerson(pid, p) { patch("people", pid, p); },
     async deletePerson(pid) { data.people = data.people.filter((p) => p.id !== pid); save(); },
     async updateHousehold(hid, p) { patch("households", hid, p); },
     async addItem(it) { data.items = [...data.items, { id: id(), ...it }]; save(); },
@@ -324,6 +343,7 @@ async function firebaseStore() {
       fs.onSnapshot(santaDoc, (s) => { parts.santa = s.exists() ? s.data() : null; emit(); }, onErr);
     },
     async addPerson(p) { return (await fs.addDoc(peopleCol, p)).id; },
+    updatePerson: (pid, p) => fs.updateDoc(fs.doc(peopleCol, pid), p),
     deletePerson: (pid) => fs.deleteDoc(fs.doc(peopleCol, pid)),
     updateHousehold: (hid, p) => fs.updateDoc(fs.doc(householdsCol, hid), p),
     addItem: (it) => fs.addDoc(itemsCol, it),
@@ -341,6 +361,7 @@ async function firebaseStore() {
 const state = {
   people: [], households: [], items: [], santa: null, loaded: false, error: "",
   me: ls.get("xmas-me-" + LIST_ID),
+  auth: ls.get("xmas-auth-" + LIST_ID), // the PIN hash this device last unlocked with
   view: "everyone", // "mine" | "everyone" | "shop" | "santa" | person id
   reveal: false,
   santaSetup: null, // { picked: Set, avoidHousehold: bool } while setting up the draw
@@ -366,9 +387,11 @@ function groups() {
   return g;
 }
 
-function setMe(id) {
+function setMe(id, auth = null) {
   state.me = id;
+  state.auth = auth;
   ls.set("xmas-me-" + LIST_ID, id);
+  ls.set("xmas-auth-" + LIST_ID, auth);
   state.view = "everyone";
   state.reveal = false;
   render();
@@ -388,6 +411,12 @@ function render() {
 
   if (!state.loaded) { app.innerHTML = banners + `<div class="loading">Loading the list…</div>`; return; }
 
+  // A remembered device stays signed in only while its PIN still matches
+  // (a reset or a new PIN signs that person out everywhere).
+  if (state.me && person(state.me) && person(state.me).pinHash !== state.auth) {
+    state.me = null; state.auth = null;
+    ls.set("xmas-me-" + LIST_ID, null); ls.set("xmas-auth-" + LIST_ID, null);
+  }
   if (!state.me || !person(state.me)) {
     $("#whoami").innerHTML = "";
     app.innerHTML = banners + renderWelcome();
@@ -404,7 +433,7 @@ function render() {
   const nav = `<nav class="tabs">
       ${tab("everyone", "🎁 Everyone")}
       ${tab("mine", "⭐ My wishes")}
-      ${tab("shop", "🛍️ I'm getting", myClaims.length)}
+      ${tab("shop", "🛍️ My shopping", myClaims.length)}
       ${tab("santa", "🎅 Secret Santa")}
     </nav>`;
 
@@ -520,7 +549,7 @@ function renderPerson(pid) {
   if (isCovered(p)) {
     return `${back}<h2>${esc(p.name)}</h2>
       <div class="covered-box"><b>Already covered 🎁</b>${esc(p.covered)}. Please don't buy ${esc(p.name)} anything else.</div>
-      ${renderAddress(p)}`;
+      ${renderAddress(p)}${renderPinReset(p)}`;
   }
 
   return `${back}
@@ -545,21 +574,28 @@ function renderPerson(pid) {
     }).join("")}</ul>`
     : `<div class="empty"><span class="big">🎄</span>No ideas for ${esc(p.name)} yet. Got one? Add it.
         ${!p.household ? `<div style="margin-top:12px"><button class="btn plain" data-remove-person="${esc(pid)}">Remove ${esc(p.name)} from the list</button></div>` : ""}</div>`}
-    ${renderAddress(p)}`;
+    ${renderAddress(p)}${renderPinReset(p)}`;
+}
+
+// Any adult can clear someone's PIN; that person picks a new one next time.
+function renderPinReset(p) {
+  if (!person(state.me)?.adult || !p.pinHash) return "";
+  return `<p class="small-print">${esc(p.name)} forgot their PIN? <button class="btn plain" data-reset-pin="${esc(p.id)}">Reset PIN</button></p>`;
 }
 
 function renderShop(claims) {
   const santaFor = mySantaRecipient();
   const santaNote = santaFor ? `<p class="sub">Plus your Secret Santa gift (check the 🎅 tab).</p>` : "";
   if (!claims.length) {
-    return `<h2>I'm getting</h2>${santaNote}
-      <div class="empty"><span class="big">🛍️</span>You haven't claimed anything yet. Open someone's ideas and tap “I'll get this”.</div>`;
+    return `<h2>My shopping</h2>
+      <p class="sub">Gifts you've said you'll buy show up here.</p>${santaNote}
+      <div class="empty"><span class="big">🛍️</span>Nothing yet. Open someone on the Everyone tab and tap “I'll get this” on an idea.</div>`;
   }
   const byFor = new Map();
   for (const i of claims) { if (!byFor.has(i.for)) byFor.set(i.for, []); byFor.get(i.for).push(i); }
   const done = claims.filter((i) => i.bought).length;
-  return `<h2>I'm getting</h2>
-    <p class="sub">${done} of ${claims.length} bought.</p>${santaNote}
+  return `<h2>My shopping</h2>
+    <p class="sub">Gifts you've said you'll buy, so nobody doubles up. ${done} of ${claims.length} bought.</p>${santaNote}
     ${[...byFor.entries()].sort((a, b) => nameOf(a[0]).localeCompare(nameOf(b[0]))).map(([pid, list]) => `
       <div class="group-head">For ${esc(nameOf(pid))}</div>
       <ul class="items">${list.sort(byCreated).map((i) => `
@@ -706,6 +742,55 @@ for (const d of [itemDialog, addrDialog]) {
   d.addEventListener("click", (e) => { if (e.target.matches("[data-close]") || e.target === d) d.close(); });
 }
 
+// ─── PINs ────────────────────────────────────────────────────────────────────
+// Not real security (the database is open); it just stops casual peeking.
+async function pinHash(pid, pin) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${LIST_ID}:${pid}:${pin}`));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+const pinDialog = $("#pinDialog"), pinForm = $("#pinForm");
+let pinFor = null;
+function openPin(pid, fallbackName) {
+  const p = person(pid);
+  const setting = !p?.pinHash;
+  const name = p?.name || fallbackName || "";
+  pinFor = { pid, setting };
+  pinForm.reset();
+  $("#pinTitle").textContent = `Hi, ${name}!`;
+  $("#pinSub").textContent = setting
+    ? "Pick a 4-digit PIN so nobody else can open your list as you. You'll only need it once on each phone."
+    : "Enter your 4-digit PIN.";
+  pinForm.elements.pin2.hidden = !setting;
+  $("#pinHelp").hidden = setting;
+  $("#pinError").textContent = "";
+  pinDialog.showModal();
+  pinForm.elements.pin.focus();
+}
+for (const f of ["pin", "pin2"]) {
+  pinForm.elements[f].addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4); });
+}
+pinForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const { pid, setting } = pinFor;
+  const pin = pinForm.elements.pin.value;
+  const err = (m) => { $("#pinError").textContent = m; };
+  if (!/^\d{4}$/.test(pin)) return err("PINs are 4 numbers.");
+  const h = await pinHash(pid, pin);
+  if (setting) {
+    if (pin !== pinForm.elements.pin2.value) return err("Those don't match. Try again.");
+    try { await store.updatePerson(pid, { pinHash: h }); }
+    catch (x) { console.error(x); return err("Couldn't save your PIN. Check your connection."); }
+  } else if (person(pid)?.pinHash !== h) {
+    pinForm.elements.pin.value = "";
+    return err("That's not it. Try again.");
+  }
+  pinDialog.close();
+  setMe(pid, h);
+  const greeting = person(pid)?.greeting;
+  if (greeting) { $("#greetText").textContent = greeting; $("#greetDialog").showModal(); }
+});
+pinDialog.addEventListener("click", (e) => { if (e.target.matches("[data-close]") || e.target === pinDialog) pinDialog.close(); });
+
 // ─── Events ──────────────────────────────────────────────────────────────────
 function twoTap(t, label) {
   if (t.dataset.confirming) return true;
@@ -717,13 +802,9 @@ document.addEventListener("click", (e) => {
   if (!t || t.closest("dialog")) return;
   const d = t.dataset;
   if (d.action === "switch") { setMe(null); return; }
+  if (d.resetPin && twoTap(t, "Tap again to reset")) act(() => store.updatePerson(d.resetPin, { pinHash: null }));
   if (d.view) { state.view = d.view; state.error = ""; render(); window.scrollTo({ top: 0 }); return; }
-  if (d.pick) {
-    const greeting = person(d.pick)?.greeting;
-    setMe(d.pick);
-    if (greeting) { $("#greetText").textContent = greeting; $("#greetDialog").showModal(); }
-    return;
-  }
+  if (d.pick) { openPin(d.pick); return; }
   if (d.addFor) openItemDialog({ forId: d.addFor });
   if (d.edit) openItemDialog({ id: d.edit });
   if (d.editAddress) {
@@ -769,8 +850,8 @@ document.addEventListener("submit", async (e) => {
   const name = e.target.elements.name.value.trim().slice(0, 40);
   if (!name) return;
   const existing = state.people.find((p) => p.name.toLowerCase() === name.toLowerCase());
-  if (existing) { setMe(existing.id); return; }
-  try { setMe(await store.addPerson({ name, household: "", createdAt: Date.now() })); }
+  if (existing) { openPin(existing.id); return; }
+  try { const id = await store.addPerson({ name, household: "", createdAt: Date.now() }); openPin(id, name); }
   catch (err) { console.error(err); state.error = "Couldn't add you. Check your connection and try again."; render(); }
 });
 
