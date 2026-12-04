@@ -218,11 +218,254 @@
   .pin-input { font-size: 28px; letter-spacing: .5em; text-align: center; font-weight: 700; padding: 10px; }
   .pin-error { color: var(--scarlet); font-size: 14px; min-height: 20px; margin: 0; text-align: center; }
   .pin-help { font-size: 13px; color: var(--muted); text-align: center; margin: 0; }
+
+  /* ─── Opening Christmas scene ─────────────────────────────────────────── */
+  #intro {
+    position: fixed; inset: 0; z-index: 1000; overflow: hidden; cursor: pointer;
+    background: linear-gradient(#070d22 0%, #12234a 55%, #1d3566 100%);
+    transition: opacity .7s ease;
+  }
+  #intro.gone { opacity: 0; pointer-events: none; }
+  #intro svg.scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .twinkle { animation: twinkle 2.4s ease-in-out infinite; }
+  @keyframes twinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+  .moon-glow { animation: glow 4s ease-in-out infinite; transform-origin: 640px 110px; }
+  @keyframes glow { 0%, 100% { opacity: .35; transform: scale(1); } 50% { opacity: .6; transform: scale(1.08); } }
+  .bulb { animation: bulb 1.2s ease-in-out infinite; }
+  @keyframes bulb { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+  .tree-star { animation: star 1.6s ease-in-out infinite; transform-origin: 400px 236px; }
+  @keyframes star { 0%, 100% { transform: scale(1) rotate(0deg); } 50% { transform: scale(1.18) rotate(8deg); } }
+  .window { animation: flicker 3s ease-in-out infinite; }
+  @keyframes flicker { 0%, 100% { opacity: .95; } 45% { opacity: .75; } 55% { opacity: 1; } }
+  .smoke { animation: smoke 3.5s ease-out infinite; }
+  @keyframes smoke { 0% { transform: translate(0,0) scale(.6); opacity: .55; } 100% { transform: translate(-14px,-50px) scale(1.6); opacity: 0; } }
+  .sleigh {
+    position: absolute; top: 15%; left: 100%; font-size: clamp(26px, 5vw, 44px); white-space: nowrap;
+    animation: fly 5.2s linear .3s forwards; filter: drop-shadow(0 0 6px rgba(255,255,255,.35));
+  }
+  @keyframes fly {
+    0% { transform: translate(0, 0); }
+    25% { transform: translate(-35vw, -18px); }
+    50% { transform: translate(-70vw, 8px); }
+    75% { transform: translate(-105vw, -14px); }
+    100% { transform: translate(-150vw, 4px); }
+  }
+  .flake { position: absolute; top: -12px; color: #fff; user-select: none; pointer-events: none; animation: fall linear infinite; }
+  @keyframes fall { to { transform: translate(var(--drift, 20px), 110vh) rotate(260deg); } }
+  .intro-text {
+    position: absolute; left: 0; right: 0; top: 27%; text-align: center; color: #fff; padding: 0 16px;
+    animation: rise 1.2s ease-out .4s both;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  .intro-text .big {
+    font-family: Graduate, Georgia, serif; font-size: clamp(34px, 8vw, 64px); line-height: 1.05;
+    text-shadow: 0 0 18px rgba(255,210,120,.55), 0 3px 0 rgba(0,0,0,.35);
+  }
+  .intro-text .small { margin-top: 10px; font-size: clamp(13px, 2.6vw, 16px); letter-spacing: .14em; text-transform: uppercase; opacity: .9; }
+  .intro-skip {
+    position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.65);
+    font-size: 13px; letter-spacing: .08em; animation: rise 1s ease-out 1.4s both;
+  }
+
+  /* Masked Rider: black horse and rider galloping across the snow with a scarlet flag */
+  .rider {
+    position: absolute; bottom: 7%; left: 100%; z-index: 3; pointer-events: none;
+    animation: ride 3.9s linear 1.5s forwards;
+  }
+  @keyframes ride { from { transform: translateX(0); } to { transform: translateX(calc(-100vw - 100%)); } }
+  .rider-body { position: relative; animation: gallop .32s ease-in-out infinite alternate; }
+  @keyframes gallop { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-9px) rotate(2deg); } }
+  .rider .mr { display: block; width: clamp(160px, 28vw, 260px); height: auto; overflow: visible;
+    filter: drop-shadow(0 0 2px rgba(255,255,255,.5)) drop-shadow(0 6px 6px rgba(0,0,0,.25)); }
+  .mr-legs-a { animation: frameA .34s steps(1) infinite; }
+  .mr-legs-b { animation: frameB .34s steps(1) infinite; }
+  @keyframes frameA { 0% { opacity: 1; } 50% { opacity: 0; } }
+  @keyframes frameB { 0% { opacity: 0; } 50% { opacity: 1; } }
+  .mr-cape { transform-box: fill-box; transform-origin: left center; animation: cape .4s ease-in-out infinite alternate; }
+  @keyframes cape { from { transform: skewY(-5deg) scaleX(1); } to { transform: skewY(4deg) scaleX(.9); } }
+  .mr-flag { transform-box: fill-box; transform-origin: left center; animation: wave .45s ease-in-out infinite alternate; }
+  .mr-tail, .mr-mane { transform-box: fill-box; transform-origin: left center; animation: cape .34s ease-in-out infinite alternate; }
+  @keyframes wave { from { transform: skewY(-4deg) scaleX(1); } to { transform: skewY(5deg) scaleX(.94); } }
+  .rider .kick { position: absolute; bottom: -2px; right: -6%; width: 46px; height: 18px; }
+  .rider .kick span {
+    position: absolute; bottom: 0; width: 10px; height: 10px; border-radius: 50%; background: #fff; opacity: .8;
+    animation: kick .6s ease-out infinite;
+  }
+  .rider .kick span:nth-child(2) { left: 14px; animation-delay: .2s; }
+  .rider .kick span:nth-child(3) { left: 28px; animation-delay: .4s; }
+  @keyframes kick { from { transform: translate(0,0) scale(.6); opacity: .85; } to { transform: translate(22px,-16px) scale(1.6); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .rider { display: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    #intro *, #intro { animation: none !important; }
+    .sleigh { display: none; }
+  }
   .loading { text-align: center; color: var(--muted); padding: 40px 0; }
   footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16px 30px; }
 </style>
 </head>
 <body>
+<div id="intro" role="dialog" aria-label="Merry Christmas">
+  <svg class="scene" viewBox="0 0 800 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <radialGradient id="moonG" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#fffbe8"/><stop offset="100%" stop-color="#f3e6b8"/>
+      </radialGradient>
+      <radialGradient id="glowG" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#fff6d0" stop-opacity=".7"/><stop offset="100%" stop-color="#fff6d0" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="snowG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#cfdcf2"/>
+      </linearGradient>
+    </defs>
+    <g id="stars"></g>
+    <circle class="moon-glow" cx="640" cy="110" r="90" fill="url(#glowG)"/>
+    <circle cx="640" cy="110" r="42" fill="url(#moonG)"/>
+    <circle cx="628" cy="100" r="6" fill="#e9dcae" opacity=".6"/><circle cx="652" cy="122" r="4" fill="#e9dcae" opacity=".5"/>
+    <!-- far hills + pines -->
+    <path d="M0 360 Q 120 300 260 345 T 520 330 T 800 340 V500 H0Z" fill="#c4d3ec"/>
+    <g fill="#16324a">
+      <path d="M70 352 l14 -40 l14 40z M95 350 l11 -30 l11 30z"/>
+      <path d="M560 334 l13 -38 l13 38z M585 336 l10 -28 l10 28z M690 342 l15 -44 l15 44z"/>
+    </g>
+    <!-- cabin -->
+    <g transform="translate(150 330)">
+      <rect x="0" y="-8" width="70" height="44" fill="#5b3a26"/>
+      <path d="M-8 -6 L35 -40 L78 -6Z" fill="#fff"/>
+      <rect x="48" y="-40" width="9" height="18" fill="#4a2f20"/>
+      <circle class="smoke" cx="52" cy="-46" r="6" fill="#dfe7f5"/>
+      <rect class="window" x="10" y="4" width="16" height="14" fill="#ffcf6b"/>
+      <rect class="window" x="44" y="4" width="16" height="14" fill="#ffcf6b" style="animation-delay:.8s"/>
+      <rect x="29" y="14" width="12" height="22" fill="#3a2418"/>
+    </g>
+    <!-- near snow -->
+    <path d="M0 410 Q 200 370 400 400 T 800 395 V500 H0Z" fill="url(#snowG)"/>
+    <!-- Christmas tree -->
+    <g>
+      <rect x="390" y="388" width="20" height="22" fill="#5b3a26"/>
+      <path d="M400 246 L352 312 H448Z M400 282 L338 352 H462Z M400 318 L322 394 H478Z" fill="#1d6b3f"/>
+      <path d="M400 246 L352 312 H448Z M400 282 L338 352 H462Z M400 318 L322 394 H478Z" fill="none" stroke="#14532f" stroke-width="2"/>
+      <g id="bulbs"></g>
+      <path class="tree-star" d="M400 222 l6 13 l14 1 l-11 9 l4 14 l-13 -8 l-13 8 l4 -14 l-11 -9 l14 -1z" fill="#ffd34d"/>
+    </g>
+    <!-- presents -->
+    <rect x="440" y="392" width="26" height="20" fill="#bf5700"/><rect x="451" y="392" width="4" height="20" fill="#fff"/>
+    <rect x="334" y="394" width="24" height="18" fill="#cc0000"/><rect x="344" y="394" width="4" height="18" fill="#fff"/>
+  </svg>
+  <div class="sleigh" aria-hidden="true">🦌🦌🦌🛷🎅</div>
+  <div class="rider" aria-hidden="true">
+    <div class="rider-body">
+      <svg class="mr" viewBox="0 -100 210 230" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="mrCoat" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2a2a2a"/><stop offset="45%" stop-color="#0d0d0d"/><stop offset="100%" stop-color="#000"/>
+          </linearGradient>
+        </defs>
+        <!-- tail -->
+        <path class="mr-tail" d="M152 62 C170 54 186 64 200 54 C196 72 180 82 158 78 Z" fill="#0d0d0d"/>
+        <!-- far-side legs (slightly lighter for depth) and near-side legs, two gallop frames -->
+        <g class="mr-legs-a" stroke="#141414" stroke-linecap="round" fill="none"><line x1="62" y1="84" x2="50" y2="98" stroke-width="10"/><line x1="50" y1="98" x2="34" y2="102" stroke-width="6"/><ellipse cx="34" cy="102" rx="3.1" ry="2.0" fill="#000" stroke="none"/><line x1="72" y1="86" x2="68" y2="104" stroke-width="10"/><line x1="68" y1="104" x2="60" y2="118" stroke-width="6"/><ellipse cx="60" cy="118" rx="3.1" ry="2.0" fill="#000" stroke="none"/><line x1="148" y1="80" x2="164" y2="98" stroke-width="12"/><line x1="164" y1="98" x2="182" y2="104" stroke-width="7"/><ellipse cx="182" cy="104" rx="3.6" ry="2.3" fill="#000" stroke="none"/><line x1="138" y1="84" x2="146" y2="104" stroke-width="12"/><line x1="146" y1="104" x2="150" y2="120" stroke-width="7"/><ellipse cx="150" cy="120" rx="3.6" ry="2.3" fill="#000" stroke="none"/></g>
+        <g class="mr-legs-b" stroke="#141414" stroke-linecap="round" fill="none"><line x1="62" y1="84" x2="72" y2="100" stroke-width="10"/><line x1="72" y1="100" x2="64" y2="116" stroke-width="6"/><ellipse cx="64" cy="116" rx="3.1" ry="2.0" fill="#000" stroke="none"/><line x1="72" y1="86" x2="84" y2="100" stroke-width="10"/><line x1="84" y1="100" x2="80" y2="116" stroke-width="6"/><ellipse cx="80" cy="116" rx="3.1" ry="2.0" fill="#000" stroke="none"/><line x1="148" y1="80" x2="136" y2="100" stroke-width="12"/><line x1="136" y1="100" x2="126" y2="112" stroke-width="7"/><ellipse cx="126" cy="112" rx="3.6" ry="2.3" fill="#000" stroke="none"/><line x1="138" y1="84" x2="128" y2="100" stroke-width="12"/><line x1="128" y1="100" x2="118" y2="110" stroke-width="7"/><ellipse cx="118" cy="110" rx="3.6" ry="2.3" fill="#000" stroke="none"/></g>
+        <!-- body -->
+        <path d="M56 66 C66 52 116 50 146 54 C166 57 172 76 160 88 C150 94 136 94 124 93 C104 96 82 96 68 92 C54 88 48 78 56 66 Z" fill="url(#mrCoat)" stroke="#333" stroke-width=".8"/>
+        <!-- neck + head -->
+        <path d="M76 60 C68 42 58 30 46 20 L43 10 L38 20 C28 24 18 34 9 45 C4 51 7 58 15 57 C23 55 30 51 36 51 C44 58 50 66 56 76 Z" fill="url(#mrCoat)" stroke="#333" stroke-width=".8"/>
+        <path class="mr-mane" d="M46 20 C58 18 70 32 78 48 C70 42 60 35 49 31 Z" fill="#262626"/>
+        <circle cx="25" cy="34" r="1.8" fill="#9a9a9a"/>
+        <path d="M10 50 L4 52" stroke="#333" stroke-width="1.2"/>
+        <!-- scarlet saddle blanket + black saddle -->
+        <path d="M90 54 L126 52 L128 72 L92 74 Z" fill="#cc0000" stroke="#111" stroke-width="1"/>
+        <path d="M96 52 C104 48 116 48 122 52 L120 58 L98 58 Z" fill="#111"/>
+        <!-- rider group: scaled up around the seat so the rider is in proportion -->
+        <g transform="translate(108 54) scale(1.5) translate(-108 -54)">
+          <!-- flag pole + flag -->
+          <line x1="112" y1="34" x2="128" y2="-44" stroke="#d9d9d9" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="128" cy="-45" r="1.6" fill="#ffd34d"/>
+          <g class="mr-flag">
+            <path d="M128 -43 C142 -48 158 -38 182 -43 L182 -19 C160 -14 142 -24 128 -19 Z" fill="#cc0000" stroke="#111" stroke-width="1"/>
+            <text x="155" y="-27" text-anchor="middle" font-family="Graduate, Georgia, serif" font-size="8.5" fill="#fff">GUNS UP</text>
+          </g>
+          <!-- cape, black with scarlet lining, streaming back -->
+          <g class="mr-cape">
+            <path d="M102 32 C120 22 144 26 168 18 C162 32 152 44 142 50 C128 48 114 46 104 44 Z" fill="#0b0b0b"/>
+            <path d="M106 35 C122 28 142 31 160 25 C154 35 147 42 140 46 C128 44 116 42 107 41 Z" fill="#cc0000"/>
+          </g>
+          <!-- leg in stirrup -->
+          <polyline points="108,54 100,64 104,74" stroke="#0b0b0b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <path d="M100 74 L108 74" stroke="#0b0b0b" stroke-width="3" stroke-linecap="round"/>
+          <!-- torso leaning forward -->
+          <path d="M104 56 C100 48 98 40 100 30 L108 30 C110 40 112 48 112 56 Z" fill="#0b0b0b"/>
+          <!-- arms: reins forward, other hand on the flag pole -->
+          <polyline points="101,34 92,44 84,46" stroke="#0b0b0b" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <line x1="84" y1="46" x2="54" y2="50" stroke="#666" stroke-width=".8"/>
+          <polyline points="107,34 112,38 113,34" stroke="#0b0b0b" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <!-- head, mask, flat-brim hat -->
+          <rect x="100.5" y="25" width="5" height="5" fill="#0b0b0b"/>
+          <circle cx="102" cy="21" r="5.2" fill="#0b0b0b"/>
+          <rect x="96.5" y="19" width="8" height="2.2" rx="1" fill="#2b2b2b"/>
+          <rect x="97" y="9.5" width="11" height="6" rx="1.4" fill="#0b0b0b"/>
+          <line x1="91" y1="15.6" x2="114" y2="15.6" stroke="#0b0b0b" stroke-width="2.6" stroke-linecap="round"/>
+        </g>
+      </svg>
+      <div class="kick"><span></span><span></span><span></span></div>
+    </div>
+  </div>
+  <div class="intro-text">
+    <div class="big">Merry Christmas</div>
+    <div class="small">Family Christmas List · 2026</div>
+  </div>
+  <div class="intro-skip">Tap to open the list</div>
+</div>
+<script>
+// Opening scene: stars, tree lights and snow, then fades out on its own or on a tap.
+(function () {
+  var intro = document.getElementById("intro");
+  var ns = "http://www.w3.org/2000/svg";
+  var stars = document.getElementById("stars");
+  for (var i = 0; i < 70; i++) {
+    var c = document.createElementNS(ns, "circle");
+    c.setAttribute("cx", Math.random() * 800); c.setAttribute("cy", Math.random() * 300);
+    c.setAttribute("r", (Math.random() * 1.4 + 0.4).toFixed(2)); c.setAttribute("fill", "#fff");
+    c.setAttribute("class", "twinkle"); c.style.animationDelay = (Math.random() * 2.4).toFixed(2) + "s";
+    stars.appendChild(c);
+  }
+  var bulbs = document.getElementById("bulbs");
+  var colors = ["#bf5700", "#cc0000", "#ffd34d", "#ffffff"];
+  var rows = [[268, 30], [300, 44], [334, 52], [372, 66]];
+  var n = 0;
+  rows.forEach(function (r) {
+    for (var x = -r[1]; x <= r[1]; x += 16) {
+      var b = document.createElementNS(ns, "circle");
+      b.setAttribute("cx", 400 + x); b.setAttribute("cy", r[0] + Math.abs(x) * 0.18);
+      b.setAttribute("r", 3.6); b.setAttribute("fill", colors[n % colors.length]);
+      b.setAttribute("class", "bulb"); b.style.animationDelay = ((n % 5) * 0.24).toFixed(2) + "s";
+      bulbs.appendChild(b); n++;
+    }
+  });
+  var flakes = ["❄", "❅", "•", "•", "•"];
+  for (var j = 0; j < 55; j++) {
+    var f = document.createElement("span");
+    f.className = "flake"; f.textContent = flakes[j % flakes.length];
+    f.style.left = (Math.random() * 100) + "vw";
+    f.style.fontSize = (Math.random() * 12 + 8) + "px";
+    f.style.opacity = (Math.random() * 0.6 + 0.4).toFixed(2);
+    f.style.animationDuration = (Math.random() * 5 + 5).toFixed(2) + "s";
+    f.style.animationDelay = (-Math.random() * 8).toFixed(2) + "s";
+    f.style.setProperty("--drift", (Math.random() * 80 - 40).toFixed(0) + "px");
+    intro.appendChild(f);
+  }
+  var done = false;
+  function close() {
+    if (done) return; done = true;
+    intro.classList.add("gone");
+    setTimeout(function () { intro.remove(); }, 750);
+    window.__introDone = true;
+    window.dispatchEvent(new Event("introdone"));
+  }
+  intro.addEventListener("click", close);
+  document.addEventListener("keydown", close, { once: true });
+  setTimeout(close, 6300);
+})();
+</script>
 <header class="top">
   <div class="scoreboard mini" id="miniBoard" hidden></div>
   <div class="wrap brand">
@@ -916,7 +1159,6 @@ document.addEventListener("click", (e) => {
   if (d.resetPin && twoTap(t, "Tap again to reset")) act(() => store.updatePerson(d.resetPin, { pinHash: null }));
   if (d.view) {
     state.view = d.view; state.error = ""; render(); window.scrollTo({ top: 0 });
-    showGreeting(d.view); // anyone tapping a name that has a greeting gets it
     return;
   }
   if (d.pick) { openPin(d.pick); return; }
@@ -976,6 +1218,14 @@ document.addEventListener("input", (e) => {
 
 
 // ─── Start ───────────────────────────────────────────────────────────────────
+// Opening the app already signed in counts as "coming in as yourself": greet once, after the intro.
+let greetedOnOpen = false;
+function greetOnOpen() {
+  if (greetedOnOpen || !window.__introDone || !state.loaded) return;
+  greetedOnOpen = true; // decided once per visit; signing in later greets through login()
+  if (state.me && person(state.me)) showGreeting(state.me, { board: true });
+}
+window.addEventListener("introdone", greetOnOpen);
 render();
 const slow = setTimeout(() => { if (!state.loaded) { state.error = "Still trying to reach the list… check your connection."; render(); } }, 10000);
 try {
@@ -987,6 +1237,7 @@ try {
       if (state.error.startsWith("Still")) state.error = "";
       // Don't re-render under someone typing in a dialog; it would be harmless but jumpy.
       render();
+      greetOnOpen();
     },
     (err) => { console.error(err); clearTimeout(slow); state.error = "Couldn't load the list. If this keeps happening, the database rules may need fixing."; state.loaded = true; render(); }
   );
