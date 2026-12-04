@@ -146,8 +146,8 @@
     background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
     padding: 10px 14px; font-size: 14px; margin-top: 14px;
   }
-  .address summary { cursor: pointer; font-weight: 600; color: var(--muted); }
-  .address .addr-text { white-space: pre-wrap; margin: 8px 0; }
+  .address .addr-label { font-weight: 700; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+  .address .addr-text { white-space: pre-wrap; margin: 6px 0 8px; font-size: 16px; }
   .group-head { font-family: Graduate, Georgia, serif; font-size: 17px; margin: 20px 0 0; }
 
   .santa-card {
@@ -485,11 +485,14 @@ function renderAddress(p) {
   const has = h.address && h.address.trim();
   const canEdit = person(state.me)?.household === h.id;
   if (!has && !canEdit) return "";
-  return `<details class="address">
-    <summary>📦 Ship to ${esc(h.name)}</summary>
-    ${has ? `<div class="addr-text">${esc(h.address)}</div>` : `<p class="sub" style="margin:8px 0">No address yet.</p>`}
-    ${canEdit ? `<button class="btn small ghost" data-edit-address="${esc(h.id)}">${has ? "Edit address" : "Add address"}</button>` : ""}
-  </details>`;
+  return `<div class="address">
+    <div class="addr-label">📦 Ship to ${esc(h.name)}</div>
+    ${has ? `<div class="addr-text">${esc(h.address)}</div>` : `<p class="sub" style="margin:6px 0">No address yet.</p>`}
+    <div class="actions">
+      ${has ? `<button class="btn small ghost" data-copy-address="${esc(h.id)}">Copy address</button>` : ""}
+      ${canEdit ? `<button class="btn plain" data-edit-address="${esc(h.id)}">${has ? "Edit" : "Add address"}</button>` : ""}
+    </div>
+  </div>`;
 }
 
 function itemHead(i) {
@@ -557,6 +560,7 @@ function renderPerson(pid) {
       <button class="btn" data-add-for="${esc(pid)}">+ Add an idea</button>
     </div>
     <p class="sub">Claim an idea so nobody doubles up. ${esc(p.name)} won't see these ideas or who's getting what.</p>
+    ${renderAddress(p)}
     ${list.length ? `<ul class="items">${list.map((i) => {
       const cls = i.claimedBy === state.me ? "mine-claim" : i.claimedBy ? "taken" : "";
       const tag = i.suggestedBy === pid
@@ -573,7 +577,7 @@ function renderPerson(pid) {
     }).join("")}</ul>`
     : `<div class="empty"><span class="big">🎄</span>No ideas for ${esc(p.name)} yet. Got one? Add it.
         ${!p.household ? `<div style="margin-top:12px"><button class="btn plain" data-remove-person="${esc(pid)}">Remove ${esc(p.name)} from the list</button></div>` : ""}</div>`}
-    ${renderAddress(p)}${renderPinReset(p)}`;
+    ${renderPinReset(p)}`;
 }
 
 // Any adult can clear someone's PIN; that person picks a new one next time.
@@ -841,6 +845,14 @@ document.addEventListener("click", (e) => {
   if (d.action === "remove-pin" && twoTap(t, "Tap again to remove your PIN")) act(() => store.updatePerson(state.me, { pinHash: null }));
   if (d.addFor) openItemDialog({ forId: d.addFor });
   if (d.edit) openItemDialog({ id: d.edit });
+  if (d.copyAddress) {
+    const h = household(d.copyAddress);
+    const text = `${h?.name || ""}\n${h?.address || ""}`;
+    navigator.clipboard?.writeText(text).then(
+      () => { t.textContent = "Copied ✓"; setTimeout(() => { t.textContent = "Copy address"; }, 1500); },
+      () => { t.textContent = "Couldn't copy"; }
+    );
+  }
   if (d.editAddress) {
     editingHousehold = d.editAddress;
     const h = household(d.editAddress);
