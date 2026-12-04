@@ -1,6 +1,8 @@
 # Family Christmas List
 
-One HTML page. Anyone with the link can add their wish list, claim gifts for others, and leave secret ideas. There are no logins. Your own list never shows what's been claimed.
+One HTML page. Anyone with the link can add gift ideas for anyone in the family, claim an idea so nobody doubles up, and run the Secret Santa draw. There are no logins. You never see ideas others added for you, or claims on your own wishes, and the Secret Santa tab only shows you your own match.
+
+Family names, households and addresses live in the database, not in this code.
 
 Hosting: GitHub Pages (free). Data: Firebase Firestore (free tier).
 
