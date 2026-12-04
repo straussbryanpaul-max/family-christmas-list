@@ -374,6 +374,10 @@ const household = (id) => state.households.find((h) => h.id === id);
 const nameOf = (id) => person(id)?.name || "someone";
 // "Covered" (already has their gift) is a surprise for the covered people themselves,
 // so it only shows to everyone else.
+// A parent adding to their own kid's list is filling in the kid's wishes, not suggesting secret ideas.
+const isMyKid = (pid) => { const me = person(state.me), k = person(pid); return !!(me?.adult && k && !k.adult && k.id !== me.id && k.household && k.household === me.household); };
+// Counts as the person's own wish: they added it, or a parent added it to their wish list.
+const isWish = (i) => i.suggestedBy === i.for || !!i.wish;
 const isCovered = (p) => !!p?.covered && !person(state.me)?.covered;
 const sortHouseholds = () => [...state.households].sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || a.name.localeCompare(b.name));
 const membersOf = (hid) => state.people.filter((p) => (p.household || "") === hid).sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || a.name.localeCompare(b.name));
@@ -508,7 +512,7 @@ function itemHead(i) {
 
 function renderMine() {
   // Only your own wishes: ideas others added for you, and every claim, stay hidden.
-  const mine = state.items.filter((i) => i.for === state.me && i.suggestedBy === state.me).sort(byCreated);
+  const mine = state.items.filter((i) => i.for === state.me && isWish(i)).sort(byCreated);
   const me = person(state.me);
   return `<div class="row spread">
       <h2>My wishes</h2>
@@ -543,7 +547,7 @@ function claimControls(i) {
 function renderPerson(pid) {
   const p = person(pid);
   const list = state.items.filter((i) => i.for === pid).sort((a, b) => {
-    const s = (a.suggestedBy === pid ? 0 : 1) - (b.suggestedBy === pid ? 0 : 1);
+    const s = (isWish(a) ? 0 : 1) - (isWish(b) ? 0 : 1);
     return s || byCreated(a, b);
   });
   const back = `<button class="btn plain back" data-view="everyone">← Everyone</button>`;
@@ -557,7 +561,7 @@ function renderPerson(pid) {
   return `${back}
     <div class="row spread">
       <h2>${esc(p.name)}</h2>
-      <button class="btn" data-add-for="${esc(pid)}">+ Add an idea</button>
+      <button class="btn" data-add-for="${esc(pid)}">${isMyKid(pid) ? `+ Add to ${esc(p.name)}'s wishes` : "+ Add an idea"}</button>
     </div>
     <p class="sub">Claim an idea so nobody doubles up. ${esc(p.name)} won't see these ideas or who's getting what.</p>
     ${renderAddress(p)}
@@ -565,6 +569,8 @@ function renderPerson(pid) {
       const cls = i.claimedBy === state.me ? "mine-claim" : i.claimedBy ? "taken" : "";
       const tag = i.suggestedBy === pid
         ? `<span class="tag wish">⭐ ${esc(p.name)}'s wish</span>`
+        : i.wish
+        ? `<span class="tag wish">⭐ ${esc(p.name)}'s wish (added by ${esc(nameOf(i.suggestedBy))})</span>`
         : `<span class="tag by">Idea from ${esc(nameOf(i.suggestedBy))}</span>`;
       return `<li class="item ${cls}">
         <div>${tag}</div>
@@ -728,7 +734,7 @@ function openItemDialog({ id, forId }) {
   editing = { id, forId };
   itemForm.reset();
   const it = id && state.items.find((i) => i.id === id);
-  $("#itemDialogTitle").textContent = it ? "Edit idea" : forId === state.me ? "Add a wish" : `Idea for ${nameOf(forId)}`;
+  $("#itemDialogTitle").textContent = it ? "Edit idea" : forId === state.me ? "Add a wish" : isMyKid(forId) ? `Add to ${nameOf(forId)}'s wishes` : `Idea for ${nameOf(forId)}`;
   if (it) for (const k of ["title", "link", "price", "notes"]) itemForm.elements[k].value = it[k] || "";
   itemDialog.showModal();
 }
@@ -739,7 +745,7 @@ itemForm.addEventListener("submit", (e) => {
   if (!data.title) return;
   itemDialog.close();
   if (editing.id) act(() => store.updateItem(editing.id, data));
-  else act(() => store.addItem({ ...data, for: editing.forId, suggestedBy: state.me, claimedBy: null, bought: false, createdAt: Date.now() }));
+  else act(() => store.addItem({ ...data, for: editing.forId, suggestedBy: state.me, wish: isMyKid(editing.forId), claimedBy: null, bought: false, createdAt: Date.now() }));
 });
 
 const addrDialog = $("#addrDialog"), addrForm = $("#addrForm");
